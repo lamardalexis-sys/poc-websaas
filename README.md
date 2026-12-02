@@ -1,6 +1,6 @@
 # POC WebSaaS — pages décrites en YAML
 
-Chaque client a son espace web, décrit en YAML : la page est découpée en 3 zones (haut, gauche, contenu), chaque zone contient des blocs, chaque bloc utilise un composant. `app.py` rend la page. Même code pour tous, contenu et couleurs propres à chaque client.
+Le socle d'un moteur d'applis web : chaque écran est décrit en YAML en assemblant des blocs prêts à l'emploi. `app.py` rend la page. Même code pour tous, contenu et couleurs propres à chaque client.
 
 ![Démo](docs/demo.png)
 
@@ -20,84 +20,54 @@ Tests : `pip install pytest && pytest`
 tenants/              ← le contenu de chaque client (ce que tu modifies le plus)
   demo/
     tenant.yaml         nom + couleurs
-    pages/home.yaml     la page /demo/ : ses 3 zones et leurs blocs
+    pages/home.yaml     la page /demo/ : zones → sections → blocs
+    pages/dossier-arvel.yaml
 
 components/           ← les types de blocs, un dossier chacun
-  action_card/         (topbar/, status_card/, info_list/, client_table/ : même forme)
+  action_card/         (et les 7 autres blocs : même forme)
     component.yaml      props acceptées (required / optional)
     template.html       HTML du bloc
     style.css           apparence
     script.js           comportement du bouton
 
-app.py                ← tout le moteur (~170 lignes)
+app.py                ← tout le moteur (~200 lignes)
 actions.py            ← ce que font les boutons
-templates/page.html   ← squelette commun : place les 3 zones
+templates/page.html   ← squelette commun : zones et sections
 public/static/        ← base.css (couleurs, mise en page) + runtime.js (appel serveur)
 tests/                ← vérifications, dont la sécurité
 ```
 
 L'URL désigne les fichiers : `/demo/factures` lit `tenants/demo/pages/factures.yaml`.
 
-## Une page : 3 zones
+## Le modèle
 
-```
-┌─────────────────────── header ───────────────────────┐
-├─── sidebar ───┬──────────────── main ────────────────┤
-│               │                                       │
-└───────────────┴───────────────────────────────────────┘
-```
+Une page, c'est toujours 3 niveaux :
+
+| Niveau | Rôle | Exemple |
+|---|---|---|
+| **Zone** | Où : `header`, `sidebar` (facultative), `main` | `main:` |
+| **Section** | Comment c'est disposé : une rangée de 1 à 4 colonnes | `columns: 4` |
+| **Bloc** | Ce qui est affiché : un composant et ses props | `stat_tile` |
 
 ```yaml
-title: Espace client
-
-# ── ZONE 1 · HEADER — barre du haut ──
-header:
-  - id: barre
-    component: topbar
-    props: { subtitle: Production comptable, year: "2025", user: JP }
-
-# ── ZONE 2 · SIDEBAR — colonne de gauche ──
-sidebar:
-  - id: agent
-    component: status_card
-    props: { label: Agent Note de synthèse, title: Prêt, state: ready }
-
-# ── ZONE 3 · MAIN — contenu principal ──
 main:
-  - id: note-synthese
-    component: action_card
-    props:
-      title: Note de synthèse 2025
-      button_label: Préparer la note
-      action: prepare_note
+  - section: compteurs
+    columns: 4
+    blocks:
+      - id: a-preparer
+        component: stat_tile
+        props: { value: "2", label: Notes de synthèse à préparer, tone: ready }
+      - …
 ```
 
-- Les zones sont toujours `header`, `sidebar`, `main`. Un autre nom est refusé.
-- Une zone vide ou absente n'est pas affichée (sans `sidebar`, le contenu prend toute la largeur).
-- Dans une zone, les blocs s'affichent dans l'ordre du YAML.
-- Chaque bloc a un `id` unique sur toute la page.
-- Sur mobile, la colonne de gauche passe au-dessus du contenu.
+Deux pages de démo, faites avec les mêmes blocs mais disposées autrement :
 
-Pour aller plus loin :
+- `/demo/` (`pages/home.yaml`) : sans sidebar, titre, 4 tuiles, encart, tableau.
+- `/demo/dossier-arvel` (`pages/dossier-arvel.yaml`) : avec sidebar, 4 tuiles, puis un 2/3 + 1/3.
 
-- Ajouter un bloc : une entrée de plus dans la zone voulue.
-- Ajouter une page : un fichier `.yaml` de plus dans `pages/`.
-- Ajouter un client : un dossier de plus dans `tenants/`.
-- Ajouter un type de bloc : un dossier de plus dans `components/`.
-- Un bloc qui affiche des données (tableau) : une prop de type `list`, dont les champs de chaque ligne sont décrits sous `fields:` dans `component.yaml` (voir `components/client_table/`).
-- Donner un comportement à un bouton : une fonction dans `actions.py`, ajoutée au dictionnaire `ACTIONS`.
+![Dossier](docs/dossier.png)
 
-## Composants disponibles
-
-| Composant | Zone conseillée | Contenu |
-|---|---|---|
-| `topbar` | header | Logo et nom du client (repris de `tenant.yaml`), exercice, initiales de l'utilisateur |
-| `status_card` | sidebar | État d'un agent : `waiting`, `ready`, `running`, `done` |
-| `info_list` | sidebar | Liste libellé / valeur |
-| `action_card` | main | Titre, texte, bouton qui lance une action serveur |
-| `client_table` | main | Tableau des dossiers clients avec recherche, avancement, pièces et statut. Passe en cartes sur mobile. |
-
-Les zones sont conseillées, pas imposées : n'importe quel composant peut aller dans n'importe quelle zone.
+**[docs/GUIDE.md](docs/GUIDE.md)** explique comment assembler une appli client et donne les règles à suivre pour fabriquer un nouveau bloc. Il contient aussi le catalogue des blocs existants.
 
 ## Sécurité
 
@@ -106,6 +76,7 @@ Simplifié, mais ces protections restent, chacune couverte par un test :
 | Protection | Ce qu'elle empêche |
 |---|---|
 | Noms de client, page et composant limités à `a-z 0-9 _ -` | Lire un fichier hors de `tenants/` avec `../` |
+| Liens entre pages déclarés par un nom de page, jamais une URL | Un lien vers un site externe ou du `javascript:` |
 | Props et lignes de tableau vérifiées contre `component.yaml` (champs connus, texte ou nombre) | Une faute ou un champ en trop passe inaperçu |
 | Nombres du tableau bornés (avancement 0-100, pièces 0-4), statut inconnu → « en attente » | Un chiffre faux casse l'affichage |
 | Texte des props échappé | Injecter du HTML ou du JavaScript via le YAML |
@@ -114,7 +85,7 @@ Simplifié, mais ces protections restent, chacune couverte par un test :
 | Seuls `style.css` et `script.js` d'un composant sont publics | Exposer les fichiers internes |
 | `yaml.safe_load` | Exécuter du code caché dans un YAML |
 
-Une erreur de YAML affiche un message précis (zone, bloc ou prop en cause) au lieu d'une page cassée : zone inconnue, `id` manquant ou en double, prop inconnue ou manquante.
+Une erreur de YAML affiche un message précis (zone, section, bloc ou prop en cause) au lieu d'une page cassée.
 
 ## Vercel
 

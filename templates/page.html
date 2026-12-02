@@ -9,20 +9,24 @@
   <style>:root { --brand: {{ theme.brand or '#0f5c45' }}; --on-brand: {{ theme.on_brand or '#ffffff' }}; }</style>
 </head>
 <body>
-  {# Zone 1 — barre du haut #}
-  <header class="zone-header">{% for b in html.header %}{{ b }}{% endfor %}</header>
+{#- Une section = une rangée de blocs sur N colonnes. -#}
+{%- macro sections(list) -%}
+  {% for s in list %}
+  <div class="section cols-{{ s.columns }}" data-section="{{ s.section }}">
+    {% for b in s.blocks %}<div class="cell span-{{ b.span }}">{{ b.html }}</div>{% endfor %}
+  </div>
+  {% endfor %}
+{%- endmacro %}
 
-  <div class="shell {{ 'has-sidebar' if html.sidebar }}">
-    {# Zone 2 — colonne de gauche (absente si la zone est vide dans le YAML) #}
-    {% if html.sidebar %}
-    <aside class="zone-sidebar">{% for b in html.sidebar %}{{ b }}{% endfor %}</aside>
-    {% endif %}
+  {# Zone 1 — barre du haut #}
+  {% if zones.header %}<header class="zone-header">{{ sections(zones.header) }}</header>{% endif %}
+
+  <div class="shell {{ 'has-sidebar' if zones.sidebar }}">
+    {# Zone 2 — colonne de gauche (absente si vide dans le YAML) #}
+    {% if zones.sidebar %}<aside class="zone-sidebar">{{ sections(zones.sidebar) }}</aside>{% endif %}
 
     {# Zone 3 — contenu #}
-    <main class="zone-main" data-tenant="{{ tenant }}" data-page="{{ page }}">
-      {% if title %}<h1>{{ title }}</h1>{% endif %}
-      {% for b in html.main %}{{ b }}{% endfor %}
-    </main>
+    <main class="zone-main" data-tenant="{{ tenant }}" data-page="{{ page }}">{{ sections(zones.main) }}</main>
   </div>
 
   <script src="/static/runtime.js"></script>

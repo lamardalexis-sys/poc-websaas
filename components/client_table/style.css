@@ -84,6 +84,10 @@
 
 .c-table__grid tr[hidden] { display: none !important; } /* lignes masquées par la recherche */
 
+.c-table__open { text-align: right; white-space: nowrap; }
+.c-table__open a { color: var(--brand); font-weight: 600; font-size: .85rem; text-decoration: none; }
+.c-table__open a:hover { text-decoration: underline; }
+
 .c-table__empty { color: var(--muted); text-align: center; padding: 24px 0 8px; margin: 0; }
 
 /* Mobile : chaque ligne devient une carte */
@@ -111,4 +115,6 @@
   .c-table__grid tr.is-highlight td:first-child { box-shadow: none; }
   .c-table__bar { width: 100%; }
   .c-table__badge { white-space: normal; }
+  .c-table__open { text-align: left; }
+  .c-table__open:empty { display: none; }
 }

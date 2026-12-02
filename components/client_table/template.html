@@ -6,10 +6,12 @@
 } -%}
 <section class="c-table" data-component="client_table" data-block-id="{{ block.id }}">
   <header class="c-table__head">
+    {% if props.title or props.subtitle %}
     <div>
-      <h2 class="c-table__title">{{ props.title }}</h2>
+      {% if props.title %}<h2 class="c-table__title">{{ props.title }}</h2>{% endif %}
       {% if props.subtitle %}<p class="c-table__subtitle">{{ props.subtitle }}</p>{% endif %}
     </div>
+    {% endif %}
     <input class="c-table__search" type="search" placeholder="Rechercher un client, une activité, un chef de mission" aria-label="Rechercher">
   </header>
 
@@ -22,6 +24,7 @@
         <th>Avancement de la mission</th>
         <th>Pièces pour la note</th>
         <th>Note de synthèse</th>
+        <th></th>
       </tr>
     </thead>
     <tbody>
@@ -53,6 +56,9 @@
         </td>
         <td data-label="Note">
           <span class="c-table__badge c-table__badge--{{ status[1] }}">{{ status[0] }}</span>
+        </td>
+        <td class="c-table__open">
+          {% if row.page %}<a href="/{{ site.tenant }}/{{ row.page }}">Ouvrir ›</a>{% endif %}
         </td>
       </tr>
       {% endfor %}

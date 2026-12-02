@@ -33,19 +33,36 @@ body {
 }
 
 .zone-sidebar,
-.zone-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px; align-content: start; }
+.zone-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 24px; align-content: start; }
 .zone-sidebar { background: var(--surface); position: sticky; top: 57px; border-right: 1px solid var(--border); min-height: calc(100vh - 57px); }
-.zone-main { max-width: 1240px; width: 100%; }
-.zone-main h1 { margin: 0; font-size: 1.6rem; }
+.zone-main { max-width: 1320px; width: 100%; margin: 0 auto; }
+
+/* ── Sections : une rangée de blocs sur 1 à 4 colonnes ── */
+
+.section { display: grid; gap: 16px; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+.cols-1 { --cols: 1; }
+.cols-2 { --cols: 2; }
+.cols-3 { --cols: 3; }
+.cols-4 { --cols: 4; }
+.span-2 { grid-column: span 2; }
+.span-3 { grid-column: span 3; }
+.span-4 { grid-column: span 4; }
+.cell > * { height: 100%; }      /* les blocs d'une même rangée ont la même hauteur */
+.zone-header .section { gap: 0; }
 
 .muted { color: var(--muted); }
 
-/* Mobile : la colonne de gauche passe au-dessus du contenu */
+/* Tablette : 4 colonnes → 2, la colonne de gauche passe au-dessus */
 @media (max-width: 860px) {
   .shell.has-sidebar { grid-template-columns: 1fr; }
   .zone-sidebar { position: static; min-height: 0; border-right: 0; border-bottom: 1px solid var(--border); }
+  .cols-3, .cols-4 { --cols: 2; }
+  .span-3, .span-4 { grid-column: span 2; }
 }
 
-@media (max-width: 480px) {
+/* Mobile : tout sur une colonne */
+@media (max-width: 560px) {
   .zone-sidebar, .zone-main { padding: 16px; }
+  .section { --cols: 1 !important; }
+  .cell { grid-column: auto !important; }
 }

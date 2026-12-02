@@ -55,22 +55,50 @@ def load_page(tenant: str, page: str) -> dict:
     if unknown:
         raise ConfigError(f"{page}.yaml : zone inconnue {sorted(unknown)}, zones possibles : {ZONES}")
 
+    # Toujours 3 niveaux : zone → sections (rangées) → blocs.
     zones, seen = {}, set()
     for zone in ZONES:
         zones[zone] = content.get(zone) or []
-        for block in zones[zone]:
-            block_id = block.get("id")
-            if not block_id or block_id in seen:
-                raise ConfigError(f"Zone '{zone}' : chaque bloc doit avoir un id unique ('{block_id}')")
-            seen.add(block_id)
-            name = block.get("component", "")
-            if not SAFE_NAME.match(name) or not (COMPONENTS / name).is_dir():
-                raise ConfigError(f"Bloc '{block_id}' : composant inconnu '{name}'")
-            check_props(block, read_yaml(COMPONENTS / name / "component.yaml"))
+        if not isinstance(zones[zone], list):
+            raise ConfigError(f"Zone '{zone}' : doit être une liste de sections")
+        for section in zones[zone]:
+            check_section(section, zone, seen)
 
+    blocks = [b for z in ZONES for s in zones[z] for b in s["blocks"]]
     return {"tenant": tenant, "page": page, "name": client.get("name", tenant),
-            "theme": theme, "title": content.get("title", ""), "zones": zones,
-            "blocks": [b for zone in ZONES for b in zones[zone]]}
+            "theme": theme, "title": content.get("title", ""), "zones": zones, "blocks": blocks}
+
+
+def check_section(section: dict, zone: str, seen: set) -> None:
+    """Une section = une rangée de blocs sur N colonnes (1 par défaut)."""
+    if not isinstance(section, dict) or not section.get("section"):
+        raise ConfigError(f"Zone '{zone}' : chaque élément doit commencer par 'section: <nom>'")
+    where = f"Section '{section['section']}'"
+    unknown = set(section) - {"section", "columns", "blocks"}
+    if unknown:
+        raise ConfigError(f"{where} : clé inconnue {sorted(unknown)} (possibles : section, columns, blocks)")
+
+    columns = section.setdefault("columns", 1)
+    if not isinstance(columns, int) or not 1 <= columns <= 4:
+        raise ConfigError(f"{where} : 'columns' doit être un nombre de 1 à 4")
+    if not isinstance(section.get("blocks"), list) or not section["blocks"]:
+        raise ConfigError(f"{where} : 'blocks' doit être une liste non vide")
+
+    for block in section["blocks"]:
+        block_id = block.get("id")
+        if not block_id or block_id in seen:
+            raise ConfigError(f"{where} : chaque bloc doit avoir un id unique ('{block_id}')")
+        seen.add(block_id)
+        unknown = set(block) - {"id", "component", "props", "span"}
+        if unknown:
+            raise ConfigError(f"Bloc '{block_id}' : clé inconnue {sorted(unknown)}")
+        span = block.setdefault("span", 1)  # nombre de colonnes occupées
+        if not isinstance(span, int) or not 1 <= span <= columns:
+            raise ConfigError(f"Bloc '{block_id}' : 'span' doit être un nombre de 1 à {columns}")
+        name = block.get("component", "")
+        if not SAFE_NAME.match(name) or not (COMPONENTS / name).is_dir():
+            raise ConfigError(f"Bloc '{block_id}' : composant inconnu '{name}'")
+        check_props(block, read_yaml(COMPONENTS / name / "component.yaml"))
 
 
 def check_values(values: dict, rules: dict, where: str, rows_rules: dict) -> None:
@@ -91,6 +119,10 @@ def check_values(values: dict, rules: dict, where: str, rows_rules: dict) -> Non
         elif kind == "number":
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise ConfigError(f"{where} : '{key}' doit être un nombre")
+        elif kind == "page":
+            # Lien vers une page du même client : un nom simple, jamais une URL.
+            if not isinstance(value, str) or not SAFE_NAME.match(value):
+                raise ConfigError(f"{where} : '{key}' doit être un nom de page (a-z 0-9 _ -)")
         elif not isinstance(value, str):
             raise ConfigError(f"{where} : '{key}' doit être un texte")
 
@@ -132,8 +164,11 @@ def show_page(tenant, page="home"):
     used = [{"name": n, "css": (COMPONENTS / n / "style.css").exists(), "js": (COMPONENTS / n / "script.js").exists()}
             for n in dict.fromkeys(b["component"] for b in data["blocks"])]
     site = {"name": data["name"], "tenant": tenant}
-    html = {zone: [render_block(b, site) for b in blocks] for zone, blocks in data["zones"].items()}
-    return render_template("page.html", **data, used=used, html=html)
+    for sections in data["zones"].values():
+        for section in sections:
+            for block in section["blocks"]:
+                block["html"] = render_block(block, site)
+    return render_template("page.html", **data, used=used)
 
 
 @app.get("/components/<name>/<file>")

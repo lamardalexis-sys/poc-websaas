@@ -8,23 +8,28 @@ def client():
     return app.test_client()
 
 
-def test_page_from_yaml(client):
+def test_home_matches_capture(client):
+    """Accueil : pas de sidebar ; titre, 4 tuiles, encart, tableau, dans cet ordre."""
     html = client.get("/demo/").get_data(as_text=True)
-    assert "Note de synthèse 2025" in html
-    assert "--brand: #0f5c45" in html
-    assert "/components/action_card/script.js" in html
+    assert 'class="zone-sidebar"' not in html
+    order = [html.index(x) for x in ('c-topbar', 'c-title', 'cols-4', 'c-callout', 'c-table')]
+    assert order == sorted(order)
+    assert html.count('class="c-stat') == 4
+    assert "--brand: #0f5c45" in html and "Cabinet Démo" in html
 
 
-def test_three_zones(client):
+def test_dossier_page_has_sidebar_and_split(client):
+    html = client.get("/demo/dossier-arvel").get_data(as_text=True)
+    sidebar, main = html.index('class="zone-sidebar"'), html.index('class="zone-main"')
+    assert sidebar < html.index("c-status") < main
+    assert 'class="section cols-3"' in html and 'class="cell span-2"' in html
+    assert 'href="/demo/home"' in html                          # fil d'Ariane
+
+
+def test_links_between_pages(client):
     html = client.get("/demo/").get_data(as_text=True)
-    header = html.index('class="zone-header"')
-    sidebar = html.index('class="zone-sidebar"')
-    main = html.index('class="zone-main"')
-    assert header < html.index("c-topbar") < sidebar             # topbar dans le header
-    assert sidebar < html.index("c-status") < main               # agent dans la sidebar
-    assert sidebar < html.index("c-info") < main
-    assert main < html.index("c-action-card") < html.index("c-table")
-    assert "Cabinet Démo" in html                                # nom repris de tenant.yaml
+    assert 'href="/demo/dossier-arvel"' in html                 # bouton + « Ouvrir »
+    assert client.get("/demo/dossier-arvel").status_code == 200
 
 
 def test_orvanne_removed(client):
@@ -32,16 +37,23 @@ def test_orvanne_removed(client):
     assert "Orvanne" not in client.get("/demo/").get_data(as_text=True)
 
 
-def test_zone_errors(tmp_path, monkeypatch):
+def test_structure_errors(tmp_path, monkeypatch):
     import app as m
     (tmp_path / "t" / "pages").mkdir(parents=True)
     (tmp_path / "t" / "tenant.yaml").write_text("name: T")
     monkeypatch.setattr(m, "TENANTS", tmp_path)
     page = tmp_path / "t" / "pages" / "home.yaml"
-    for bad in ("footer: []",                                           # zone inconnue
-                "main:\n  - {component: info_list, props: {items: []}}",  # id manquant
-                "main:\n  - {id: a, component: info_list, props: {items: []}}\n"
-                "sidebar:\n  - {id: a, component: info_list, props: {items: []}}"):  # id en double
+    ok = "{id: a, component: stat_tile, props: {value: '1', label: x}}"
+    for bad in (
+        "footer: []",                                                    # zone inconnue
+        f"main:\n  - {ok}",                                             # bloc sans section
+        f"main:\n  - {{section: s, colonnes: 2, blocks: [{ok}]}}",      # clé de section inconnue
+        f"main:\n  - {{section: s, columns: 5, blocks: [{ok}]}}",       # trop de colonnes
+        "main:\n  - {section: s, columns: 2, blocks: [{id: a, component: stat_tile, span: 3, props: {value: '1', label: x}}]}",
+        "main:\n  - {section: s, blocks: [{component: stat_tile, props: {value: '1', label: x}}]}",  # id manquant
+        f"main:\n  - {{section: s, blocks: [{ok}, {ok}]}}",             # id en double
+        "main:\n  - {section: s, blocks: [{id: a, component: callout, props: {title: x, buttons: [{label: y, page: 'https://evil.com'}]}}]}",
+    ):
         page.write_text(bad)
         with pytest.raises(m.ConfigError):
             m.load_page("t", "home")
@@ -58,7 +70,7 @@ def test_root_redirects_to_demo(client):
 
 
 def test_button_runs_yaml_action(client):
-    r = client.post("/api/demo/home/note-synthese")
+    r = client.post("/api/demo/dossier-arvel/note-synthese")
     assert "Cabinet Démo" in r.get_json()["message"]
 
 

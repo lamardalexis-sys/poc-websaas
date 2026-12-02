@@ -1,6 +1,6 @@
 # Tableau du portefeuille clients, avec recherche.
 props:
-  title: required
+  title: optional
   subtitle: optional
   rows: required list
 
@@ -13,3 +13,4 @@ fields:
   progress: optional number   # avancement de 0 à 100
   pieces: optional number     # pièces reçues, de 0 à 4
   status: optional            # waiting | ready | review | validated
+  page: optional page         # page du dossier : affiche le lien « Ouvrir ›»

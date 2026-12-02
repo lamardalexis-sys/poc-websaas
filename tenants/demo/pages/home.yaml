@@ -1,163 +1,171 @@
 # ═══════════════════════════════════════════════════════════════════
-#  PAGE : Espace client (/demo/)
+#  PAGE : Portefeuille clients   (/demo/)
 #
-#  La page a 3 zones. Chaque zone est une liste de blocs.
+#  Structure, toujours sur 3 niveaux :
 #
-#   ┌─────────────────────── header ───────────────────────┐
-#   ├─── sidebar ───┬──────────────── main ────────────────┤
-#   │               │                                       │
-#   │               │                                       │
-#   └───────────────┴───────────────────────────────────────┘
+#    ZONE      header · sidebar · main       où sur l'écran
+#    SECTION   une rangée, 1 à 4 colonnes    comment c'est disposé
+#    BLOC      un composant + ses props      ce qui est affiché
 #
-#  Un bloc = un id unique + un composant (dossier de components/)
-#  + ses props (voir le component.yaml du composant).
-#  Une zone vide ou absente n'est pas affichée.
+#  Ici pas de sidebar : le contenu prend toute la largeur.
+#
+#   ┌──────────────────────── header ────────────────────────┐
+#   ├──────────────────────── main ──────────────────────────┤
+#   │  titre                                                  │
+#   │  [tuile] [tuile] [tuile] [tuile]       ← 4 colonnes     │
+#   │  encart « dossiers prêts »                              │
+#   │  tableau                                                │
+#   └─────────────────────────────────────────────────────────┘
 # ═══════════════════════════════════════════════════════════════════
 
-title: Espace client
+title: Portefeuille clients
 
 
 # ─────────────────────────────────────────────────────────────────
-#  ZONE 1 · HEADER — barre du haut
+#  ZONE · HEADER
 # ─────────────────────────────────────────────────────────────────
 header:
 
-  - id: barre
-    component: topbar
-    props:
-      subtitle: Production comptable
-      year: "2025"
-      user: JP
+  - section: barre
+    blocks:
+      - id: topbar
+        component: topbar
+        props: { subtitle: Production comptable, year: "2025", user: JP }
 
 
 # ─────────────────────────────────────────────────────────────────
-#  ZONE 2 · SIDEBAR — colonne de gauche
-# ─────────────────────────────────────────────────────────────────
-sidebar:
-
-  - id: agent
-    component: status_card
-    props:
-      label: Agent Note de synthèse
-      title: Prêt
-      text: 2 dossiers ont leurs comptes arrêtés
-      state: ready          # waiting · ready · running · done
-
-  - id: exercice
-    component: info_list
-    props:
-      title: Exercice en cours
-      items:
-        - { label: Exercice, value: "2025" }
-        - { label: Clôture, value: 31/12/2025 }
-        - { label: Dossiers, value: "12" }
-        - { label: Chefs de mission, value: "4" }
-
-
-# ─────────────────────────────────────────────────────────────────
-#  ZONE 3 · MAIN — contenu principal
+#  ZONE · MAIN
 # ─────────────────────────────────────────────────────────────────
 main:
 
-  # ── Bloc 3.1 · Action ───────────────────────────────────────────
-  - id: note-synthese
-    component: action_card
-    props:
-      title: Note de synthèse 2025
-      text: Les comptes sont arrêtés, l'agent peut préparer la note.
-      button_label: Préparer la note
-      action: prepare_note
+  # ── Section 1 · Titre ─────────────────────────────────────────
+  - section: titre
+    blocks:
+      - id: titre
+        component: page_title
+        props:
+          title: Portefeuille clients
+          subtitle: Exercice 2025 · 12 dossiers · clôtures au 31 décembre 2025
 
-  # ── Bloc 3.2 · Tableau du portefeuille ──────────────────────────
-  - id: portefeuille
-    component: client_table
-    props:
-      title: Portefeuille clients
-      subtitle: Exercice 2025 · 12 dossiers · clôtures au 31 décembre 2025
-      # status : waiting (après l'arrêté) · ready (à préparer) · review (à relire) · validated
-      rows:
-        - name: Menuiserie Arvel SAS
-          activity: Menuiserie, fabrication et pose
-          manager: Julie Perrot
-          stage: Comptes arrêtés, liasse télétransmise
-          progress: 100
-          pieces: 4
-          status: ready
+  # ── Section 2 · Compteurs (4 colonnes) ────────────────────────
+  - section: compteurs
+    columns: 4
+    blocks:
+      - id: a-preparer
+        component: stat_tile
+        props: { value: "2", label: Notes de synthèse à préparer, tone: ready }
+      - id: a-relire
+        component: stat_tile
+        props: { value: "0", label: Notes prêtes à relire, tone: review }
+      - id: validees
+        component: stat_tile
+        props: { value: "0", label: Notes validées, tone: validated }
+      - id: en-production
+        component: stat_tile
+        props: { value: "10", label: Dossiers encore en production }
 
-        - name: Atelier Morel
-          activity: Ébénisterie, agencement sur mesure
-          manager: Hélène Marchetti
-          stage: Comptes arrêtés, liasse télétransmise
-          progress: 100
-          pieces: 4
-          status: ready
+  # ── Section 3 · Dossiers prêts ────────────────────────────────
+  - section: prets
+    blocks:
+      - id: dossiers-prets
+        component: callout
+        props:
+          title: 2 dossiers ont leurs comptes arrêtés
+          text: L'agent peut préparer leur note de synthèse. Ouvrez le dossier pour la lancer.
+          buttons:
+            - { label: Menuiserie Arvel SAS, page: dossier-arvel }
 
-        - name: Boulangerie Duval
-          activity: Boulangerie-pâtisserie
-          manager: Karim Benali
-          stage: Révision en cours
-          progress: 25
-          pieces: 1
+  # ── Section 4 · Tableau ───────────────────────────────────────
+  - section: dossiers
+    blocks:
+      - id: portefeuille
+        component: client_table
+        props:
+          # status : waiting (après l'arrêté) · ready (à préparer) · review (à relire) · validated
+          rows:
+            - name: Menuiserie Arvel SAS
+              activity: Menuiserie, fabrication et pose
+              manager: Julie Perrot
+              stage: Comptes arrêtés, liasse télétransmise
+              progress: 100
+              pieces: 4
+              status: ready
+              page: dossier-arvel
 
-        - name: Deschamps Paysages
-          activity: Paysagiste, entretien d'espaces verts
-          manager: Julie Perrot
-          stage: Comptes annuels en cours
-          progress: 50
-          pieces: 3
+            - name: Atelier Morel
+              activity: Ébénisterie, agencement sur mesure
+              manager: Hélène Marchetti
+              stage: Comptes arrêtés, liasse télétransmise
+              progress: 100
+              pieces: 4
+              status: ready
 
-        - name: Fromagerie Roy
-          activity: Fromagerie, commerce de détail
-          manager: Sophie Garnier
-          stage: Révision en cours
-          progress: 25
-          pieces: 1
+            - name: Boulangerie Duval
+              activity: Boulangerie-pâtisserie
+              manager: Karim Benali
+              stage: Révision en cours
+              progress: 25
+              pieces: 1
 
-        - name: Garage François
-          activity: Réparation automobile
-          manager: Karim Benali
-          stage: Saisie en cours
-          progress: 5
-          pieces: 1
+            - name: Deschamps Paysages
+              activity: Paysagiste, entretien d'espaces verts
+              manager: Julie Perrot
+              stage: Comptes annuels en cours
+              progress: 50
+              pieces: 3
 
-        - name: Guichard Informatique SAS
-          activity: Services informatiques aux entreprises
-          manager: Sophie Garnier
-          stage: Comptes annuels en cours
-          progress: 50
-          pieces: 3
+            - name: Fromagerie Roy
+              activity: Fromagerie, commerce de détail
+              manager: Sophie Garnier
+              stage: Révision en cours
+              progress: 25
+              pieces: 1
 
-        - name: Hôtel Schneider
-          activity: Hôtellerie, 24 chambres
-          manager: Julie Perrot
-          stage: Révision en cours
-          progress: 25
-          pieces: 1
+            - name: Garage François
+              activity: Réparation automobile
+              manager: Karim Benali
+              stage: Saisie en cours
+              progress: 5
+              pieces: 1
 
-        - name: Lucas Ski Location
-          activity: Location de matériel de ski
-          manager: Sophie Garnier
-          stage: Saisie en cours
-          progress: 5
-          pieces: 1
+            - name: Guichard Informatique SAS
+              activity: Services informatiques aux entreprises
+              manager: Sophie Garnier
+              stage: Comptes annuels en cours
+              progress: 50
+              pieces: 3
 
-        - name: Pharmacie Leblanc
-          activity: Pharmacie d'officine
-          manager: Karim Benali
-          stage: Révision en cours
-          progress: 25
-          pieces: 1
+            - name: Hôtel Schneider
+              activity: Hôtellerie, 24 chambres
+              manager: Julie Perrot
+              stage: Révision en cours
+              progress: 25
+              pieces: 1
 
-        - name: Restaurant Chez Breton
-          activity: Restauration traditionnelle
-          manager: Julie Perrot
-          stage: Saisie en cours
-          progress: 5
-          pieces: 1
+            - name: Lucas Ski Location
+              activity: Location de matériel de ski
+              manager: Sophie Garnier
+              stage: Saisie en cours
+              progress: 5
+              pieces: 1
 
-        - name: SCI Olivier Patrimoine
-          activity: Location de biens immobiliers
-          manager: Hélène Marchetti
-          stage: Comptes annuels en cours
-          progress: 50
-          pieces: 3
+            - name: Pharmacie Leblanc
+              activity: Pharmacie d'officine
+              manager: Karim Benali
+              stage: Révision en cours
+              progress: 25
+              pieces: 1
+
+            - name: Restaurant Chez Breton
+              activity: Restauration traditionnelle
+              manager: Julie Perrot
+              stage: Saisie en cours
+              progress: 5
+              pieces: 1
+
+            - name: SCI Olivier Patrimoine
+              activity: Location de biens immobiliers
+              manager: Hélène Marchetti
+              stage: Comptes annuels en cours
+              progress: 50
+              pieces: 3

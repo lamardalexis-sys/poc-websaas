@@ -1,0 +1,6 @@
+# Tuile chiffre : une valeur en gros, un libellé dessous.
+# À mettre plusieurs côte à côte dans une section à 3 ou 4 colonnes.
+props:
+  value: required    # ex. "2" ou "2 324 k€" (texte, pour garder la mise en forme)
+  label: required    # ex. "Notes de synthèse à préparer"
+  tone: optional     # couleur du liseré : neutral | ready | review | validated

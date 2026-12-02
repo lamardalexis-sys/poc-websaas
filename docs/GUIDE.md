@@ -1,0 +1,128 @@
+# Guide : assembler une appli, fabriquer un bloc
+
+## Le modèle : 3 niveaux, jamais plus
+
+| Niveau | Rôle | Qui le décide | Exemple |
+|---|---|---|---|
+| **Zone** | Où sur l'écran | Fixe : `header`, `sidebar`, `main` | `main:` |
+| **Section** | Comment c'est disposé | Le YAML : `columns` 1 à 4, `span` par bloc | 4 tuiles côte à côte |
+| **Bloc** | Ce qui est affiché | Un composant de `components/` + ses props | `stat_tile` |
+
+```
+┌──────────────────────── header ────────────────────────┐
+├── sidebar ──┬─────────────────── main ─────────────────┤
+│  section    │  section ─ columns: 1   [      bloc      ] │
+│   bloc      │  section ─ columns: 4   [b] [b] [b] [b]   │
+│   bloc      │  section ─ columns: 3   [ bloc span 2 ][b]│
+└─────────────┴───────────────────────────────────────────┘
+```
+
+Une zone sans section n'est pas affichée. Sans `sidebar`, `main` prend toute la largeur.
+
+### Pourquoi une seule brique de mise en page
+
+Tout ce qu'on dessine dans une appli métier se ramène à « une rangée de N colonnes » : une pile (1 colonne), des tuiles (3 ou 4), un 2/3 + 1/3 (3 colonnes, un bloc en `span: 2`), un 50/50 (2). On n'a donc qu'un mot à apprendre, `columns`, au lieu d'une collection de mises en page (`hero`, `split`, `grid`…) qu'il faudrait toutes maintenir.
+
+Le responsive est automatique : 4 et 3 colonnes passent à 2 sur tablette, tout passe à 1 sur mobile, et la sidebar passe au-dessus du contenu.
+
+## Assembler une appli client (objectif : 1 h)
+
+1. Copier `tenants/demo/` vers `tenants/<client>/`.
+2. Dans `tenant.yaml` : nom et couleurs (`#rrggbb`).
+3. Pour chaque écran : un fichier `pages/<nom>.yaml`. L'URL est `/<client>/<nom>`, et `home.yaml` est l'accueil.
+4. Dans chaque page : choisir les zones, découper en sections, poser les blocs du catalogue.
+5. Relier les pages entre elles avec les champs de type `page` (`back_page`, `buttons[].page`, `rows[].page`).
+6. `pytest`, puis vérifier dans le navigateur.
+
+Si un YAML est faux, la page affiche quelle zone, section, bloc ou prop pose problème.
+
+### Gabarit d'une page
+
+```yaml
+title: Nom de l'écran
+
+header:
+  - section: barre
+    blocks:
+      - id: topbar
+        component: topbar
+        props: { subtitle: …, year: "2025", user: JP }
+
+sidebar:              # facultatif
+  - section: …
+    blocks: […]
+
+main:
+  - section: titre
+    blocks:
+      - id: titre
+        component: page_title
+        props: { title: … }
+
+  - section: compteurs
+    columns: 4
+    blocks: […]
+```
+
+## Fabriquer un bloc
+
+Un bloc est un dossier `components/<nom>/` :
+
+| Fichier | Obligatoire | Rôle |
+|---|---|---|
+| `component.yaml` | oui | Le contrat : props acceptées |
+| `template.html` | oui | Le HTML (Jinja) |
+| `style.css` | non | L'apparence |
+| `script.js` | non | Le comportement côté navigateur |
+
+### Le contrat (`component.yaml`)
+
+```yaml
+props:
+  title: required          # texte obligatoire
+  text: optional           # texte facultatif
+  count: optional number   # nombre
+  target: optional page    # nom d'une page du même client (jamais une URL)
+  rows: required list      # liste ; chaque élément est décrit sous fields:
+
+fields:                    # seulement si une prop est une list
+  name: required
+  page: optional page
+```
+
+Types disponibles : texte (par défaut), `number`, `page`, `list`. Toute prop non déclarée est refusée.
+
+### Les règles, pour que les 50 blocs s'assemblent
+
+1. **Un bloc remplit sa case.** Jamais de `width` ni de `max-width` sur le bloc : c'est la section qui décide de la largeur.
+2. **Uniquement les variables du thème** pour les couleurs principales : `var(--brand)`, `var(--on-brand)`, `var(--surface)`, `var(--border)`, `var(--muted)`, `var(--radius)`. Les couleurs de statut (orange, vert clair) peuvent être en dur.
+3. **Classes préfixées** `c-<bloc>__…` pour que deux blocs ne se marchent jamais dessus.
+4. **Racine du template** : `data-component="<nom>"` et `data-block-id="{{ block.id }}"`.
+5. **Valeurs à choix bornées** dans le template : si `tone` ou `status` n'est pas dans la liste, on retombe sur une valeur par défaut.
+6. **Nombres bornés** quand ils pilotent l'affichage (pourcentage entre 0 et 100…).
+7. **Liens internes** via un champ `page`, rendu en `/{{ site.tenant }}/{{ … }}`. Jamais de `href` libre.
+8. **Jamais `| safe`** dans un template : le texte du YAML doit rester échappé.
+9. **Le JS du bloc** cherche ses propres blocs (`querySelectorAll('[data-component="<nom>"]')`) et appelle le serveur avec `runAction(block)`. Jamais de code exécuté depuis une valeur du YAML.
+10. **Mobile** : vérifier à 390 px, sans défilement horizontal.
+
+### Ce que le bloc reçoit dans son template
+
+| Variable | Contenu |
+|---|---|
+| `props` | Les props du YAML, déjà validées |
+| `block.id` | L'id du bloc |
+| `site.name` | Le nom du client (`tenant.yaml`) |
+| `site.tenant` | Le dossier du client, pour construire les liens |
+
+## Catalogue actuel
+
+| Bloc | Zone habituelle | Contenu |
+|---|---|---|
+| `topbar` | header | Logo, nom du client, exercice, initiales |
+| `status_card` | sidebar | État d'un agent |
+| `info_list` | sidebar, main | Liste libellé / valeur |
+| `page_title` | main | Titre, sous-titre, fil d'Ariane |
+| `stat_tile` | main, 3-4 colonnes | Un chiffre et son libellé |
+| `callout` | main | Encart mis en avant avec boutons vers d'autres pages |
+| `action_card` | main | Titre, texte, bouton qui lance une action serveur |
+| `client_table` | main | Tableau des dossiers avec recherche |

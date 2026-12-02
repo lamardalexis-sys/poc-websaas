@@ -1,0 +1,9 @@
+# Encart mis en avant : titre, texte et boutons vers d'autres pages.
+props:
+  title: required
+  text: optional
+  buttons: optional list
+
+fields:
+  label: required       # texte du bouton
+  page: required page   # page du même client, ex. dossier-arvel
