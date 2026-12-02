@@ -1,0 +1,24 @@
+# Contrat du composant : ce que le YAML d'une page a le droit de lui passer.
+# Le loader Python valide chaque bloc contre ce schéma avant de rendre la page.
+name: action_card
+description: Un bloc avec un titre, un texte optionnel et un bouton d'action.
+
+props:
+  title:
+    type: str
+    required: true
+  text:
+    type: str
+    required: false
+    default: ""
+  button_label:
+    type: str
+    required: true
+  action:
+    type: str          # nom d'une action déclarée côté Python (app/actions.py)
+    required: true
+  variant:
+    type: str
+    required: false
+    default: primary
+    choices: [primary, secondary]

@@ -1,0 +1,13 @@
+# Même composant, autre client : textes, action et style changent,
+# le code reste identique. C'est ça, la pseudo-personnalisation.
+title: Portefeuille clients
+
+blocks:
+  - id: relance
+    component: action_card
+    props:
+      title: 3 dossiers attendent des pièces
+      text: Relancez les clients dont les comptes annuels manquent.
+      button_label: Envoyer les relances
+      action: send_reminders
+      variant: secondary

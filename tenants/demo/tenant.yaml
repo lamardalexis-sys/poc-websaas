@@ -1,0 +1,5 @@
+# Un tenant = un client du SaaS. Son identité visuelle vient d'ici.
+name: Cabinet Démo
+theme:
+  brand: "#0f5c45"
+  on_brand: "#ffffff"

@@ -1,0 +1,12 @@
+# Une page = une liste de blocs. Ajouter un composant à la page,
+# c'est ajouter une entrée ici. Rien à toucher dans le code.
+title: Espace client
+
+blocks:
+  - id: note-synthese
+    component: action_card
+    props:
+      title: Note de synthèse 2025
+      text: Les comptes sont arrêtés, l'agent peut préparer la note.
+      button_label: Préparer la note
+      action: prepare_note
