@@ -31,9 +31,9 @@ Une page dit **quoi afficher et où**. Les données viennent d'une **source**, d
 
 ```
 tenants/<client>/
-  tenant.yaml        sources:  dossiers → provider file, dossiers.csv
+  tenant.yaml        sources:  dossiers → provider json, dossiers.json
   data/
-    dossiers.csv     les lignes (modifiables dans Excel, séparateur ;)
+    dossiers.json    les données : une liste d'objets
   pages/
     home.yaml        data: { rows: { from: dossiers } }
 ```
@@ -43,9 +43,20 @@ tenants/<client>/
 ```yaml
 sources:
   dossiers:
-    provider: file          # lit tenants/<client>/data/<file>
-    file: dossiers.csv      # .csv (séparateur ;), .json ou .yaml
+    provider: json          # lit tenants/<client>/data/<file>
+    file: dossiers.json
 ```
+
+Le fichier est une liste d'objets, un par ligne. Un champ absent est simplement omis :
+
+```json
+[
+  { "name": "Menuiserie Arvel SAS", "manager": "Julie Perrot", "progress": 100, "status": "ready", "page": "dossier-arvel" },
+  { "name": "Boulangerie Duval", "manager": "Karim Benali", "progress": 25, "status": "waiting" }
+]
+```
+
+Les nombres s'écrivent sans guillemets (`100`, pas `"100"`) : un bloc qui attend un nombre refuse un texte. Un JSON mal formé affiche la ligne de l'erreur.
 
 ### 2. La lire depuis un bloc (`data:`)
 
@@ -56,7 +67,7 @@ sources:
 | `from` | La source (obligatoire) | `{ from: dossiers }` → toutes les lignes |
 | `where` | Garder les lignes qui ont ces valeurs | `where: { status: ready }` |
 | `count` | Compter les lignes qui ont ces valeurs | `count: { status: ready }` → `"2"` |
-| `pick` | Renommer les colonnes pour le bloc | `pick: { label: name, page: page }` |
+| `pick` | Renommer les champs pour le bloc | `pick: { label: name, page: page }` |
 
 ```yaml
 - id: a-preparer
@@ -76,15 +87,15 @@ Une même prop ne peut pas être à la fois dans `props` et dans `data`.
 
 ### 3. La sécurité ne change pas
 
-Ce qui sort d'une source est validé exactement comme une prop écrite à la main, contre le `component.yaml` du bloc : une colonne non prévue, un texte à la place d'un nombre ou une URL à la place d'un nom de page sont refusés, avec le bloc et la prop en cause.
+Ce qui sort d'une source est validé exactement comme une prop écrite à la main, contre le `component.yaml` du bloc : un champ non prévu, un texte à la place d'un nombre ou une URL à la place d'un nom de page sont refusés, avec le bloc et la prop en cause.
 
 Le nom de fichier d'une source est limité à `a-z 0-9 _ -` : impossible de lire hors de `data/`.
 
 ### Ajouter un provider
 
-Un provider est une fonction `(dossier_du_client, config) -> liste de lignes`, à ajouter à `PROVIDERS` dans `providers.py`. Les pages n'ont rien à changer : seule la déclaration dans `tenant.yaml` passe de `provider: file` à, par exemple, `provider: sheets`.
+Un provider est une fonction `(dossier_du_client, config) -> liste de lignes`, à ajouter à `PROVIDERS` dans `providers.py`. Les pages n'ont rien à changer : seule la déclaration dans `tenant.yaml` passe de `provider: json` à, par exemple, `provider: sheets`.
 
-Disponible : `file`. Pistes : Google Sheets, API REST du client, base SQL. Un provider qui appelle le réseau devra n'appeler que des adresses déclarées dans `tenant.yaml`, jamais une adresse construite depuis une donnée.
+Disponible : `json`. Pistes : Google Sheets, API REST du client, base SQL. Un provider qui appelle le réseau devra n'appeler que des adresses déclarées dans `tenant.yaml`, jamais une adresse construite depuis une donnée.
 
 ## Assembler une appli client (objectif : 1 h)
 

@@ -141,10 +141,10 @@ def tiles(html):
     return re.findall(r'class="c-stat[^"]*"[^>]*>\s*<strong>(.*?)</strong>', html)
 
 
-def test_home_reads_csv(client):
+def test_home_reads_json(client):
     html = client.get("/demo/").get_data(as_text=True)
-    assert tiles(html) == ["2", "0", "0", "10"]                    # comptés dans dossiers.csv
-    assert html.count('<tr class=') == 12                          # 12 lignes du CSV
+    assert tiles(html) == ["2", "0", "0", "10"]                    # comptés dans dossiers.json
+    assert html.count('<tr class=') == 12                          # 12 dossiers du JSON
     assert 'href="/demo/dossier-arvel"' in html                    # bouton de l'encart
     assert 'is-disabled' in html and "Atelier Morel" in html       # prêt mais sans page
 
@@ -157,10 +157,10 @@ def demo_copy(tmp_path, monkeypatch):
     return m, tmp_path / "demo"
 
 
-def test_editing_csv_updates_page(tmp_path, monkeypatch):
+def test_editing_json_updates_page(tmp_path, monkeypatch):
     m, demo = demo_copy(tmp_path, monkeypatch)
-    csv = demo / "data" / "dossiers.csv"
-    csv.write_text(csv.read_text(encoding="utf-8").replace(";waiting;", ";validated;", 3), encoding="utf-8")
+    path = demo / "data" / "dossiers.json"
+    path.write_text(path.read_text(encoding="utf-8").replace('"waiting"', '"validated"', 3), encoding="utf-8")
     html = m.app.test_client().get("/demo/").get_data(as_text=True)
     assert tiles(html) == ["2", "0", "3", "7"]
 
@@ -170,21 +170,24 @@ def test_data_errors(tmp_path, monkeypatch):
     tenant, page = demo / "tenant.yaml", demo / "pages" / "home.yaml"
     original_tenant, original_page = tenant.read_text(encoding="utf-8"), page.read_text(encoding="utf-8")
 
-    def broken(tenant_text=None, page_text=None, csv_text=None):
+    def broken(tenant_text=None, page_text=None, json_text=None):
         tenant.write_text(tenant_text or original_tenant, encoding="utf-8")
         page.write_text(page_text or original_page, encoding="utf-8")
-        if csv_text:
-            (demo / "data" / "dossiers.csv").write_text(csv_text, encoding="utf-8")
+        if json_text:
+            (demo / "data" / "dossiers.json").write_text(json_text, encoding="utf-8")
         with pytest.raises(m.ConfigError):
             m.load_page("demo", "home")
 
     broken(page_text=original_page.replace("{ from: dossiers }", "{ from: inconnue }"))         # source absente
     broken(page_text=original_page.replace("rows: { from: dossiers }",
                                            "rows: { from: dossiers, trier: name }"))           # mot-clé inconnu
-    broken(tenant_text=original_tenant.replace("dossiers.csv", "../tenant.yaml"))               # sortir de data/
-    broken(tenant_text=original_tenant.replace("provider: file", "provider: ftp"))              # provider inconnu
+    broken(tenant_text=original_tenant.replace("dossiers.json", "../tenant.json"))               # sortir de data/
+    broken(tenant_text=original_tenant.replace("provider: json", "provider: ftp"))              # provider inconnu
     broken(page_text=original_page.replace("props: { label: Notes validées, tone: validated }",
                                            "props: { label: x, tone: validated, value: '9' }")) # props ET data
-    broken(csv_text="name;hack\nA;1\n")                                                          # colonne non prévue
-    broken(csv_text="name;progress\nA;beaucoup\n")                                               # pas un nombre
-    broken(csv_text="name;page\nA;https://evil.com\n")                                           # lien externe
+    broken(json_text='[{"name": "A", "hack": 1}]')                                              # champ non prévu
+    broken(json_text='[{"name": "A", "progress": "beaucoup"}]')                                 # pas un nombre
+    broken(json_text='[{"name": "A", "page": "https://evil.com"}]')                             # lien externe
+    broken(json_text='[{"name": "A",}]')                                                        # JSON invalide
+    broken(json_text='{"name": "A"}')                                                           # pas une liste
+    broken(tenant_text=original_tenant.replace("dossiers.json", "dossiers.csv"))                # autre format

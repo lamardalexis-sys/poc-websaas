@@ -8,8 +8,8 @@
 #    BLOC      un composant + ses props      ce qui est affiché
 #
 #  Les données ne sont pas ici : elles viennent de la source « dossiers »
-#  (tenant.yaml → data/dossiers.csv). Un bloc les lit avec `data:`.
-#  Modifier le CSV met à jour les tuiles, l'encart et le tableau.
+#  (tenant.yaml → data/dossiers.json). Un bloc les lit avec `data:`.
+#  Modifier le JSON met à jour les tuiles, l'encart et le tableau.
 #
 #   ┌──────────────────────── header ────────────────────────┐
 #   ├──────────────────────── main ──────────────────────────┤
@@ -89,7 +89,7 @@ main:
           buttons:
             from: dossiers
             where: { status: ready }
-            pick: { label: name, page: page }   # champ du bouton : colonne du CSV
+            pick: { label: name, page: page }   # champ du bouton : champ du JSON
 
   # ── Section 4 · Tableau : toutes les lignes de la source ─────────
   - section: dossiers

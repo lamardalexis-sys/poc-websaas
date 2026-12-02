@@ -20,7 +20,7 @@ Tests : `pip install pytest && pytest`
 tenants/              ← le contenu de chaque client (ce que tu modifies le plus)
   demo/
     tenant.yaml         nom, couleurs, sources de données
-    data/dossiers.csv   les données (modifiables dans Excel)
+    data/dossiers.json  les données (une liste d'objets JSON)
     pages/home.yaml     la page /demo/ : zones → sections → blocs
     pages/dossier-arvel.yaml
 
@@ -62,7 +62,7 @@ main:
       - …
 ```
 
-Les données sont séparées des pages : une **source** est déclarée dans `tenant.yaml` (ici le fichier `data/dossiers.csv`), et un bloc la lit avec `data:`. Modifier le CSV met à jour les tuiles, l'encart et le tableau, sans toucher au YAML de la page.
+Les données sont séparées des pages : une **source** est déclarée dans `tenant.yaml` (ici le fichier `data/dossiers.json`), et un bloc la lit avec `data:`. Modifier le JSON met à jour les tuiles, l'encart et le tableau, sans toucher au YAML de la page.
 
 ```yaml
   data:

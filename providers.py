@@ -4,8 +4,8 @@
 
        sources:
          dossiers:
-           provider: file
-           file: dossiers.csv        # dans tenants/<client>/data/
+           provider: json
+           file: dossiers.json       # dans tenants/<client>/data/
 
 2. Un bloc lit une source avec la clé `data:` (voir resolve) :
 
@@ -20,54 +20,39 @@ refusée de la même façon.
 Ajouter un provider (Google Sheets, API, base…) = écrire une fonction
 (tenant_dir, config) -> list[dict] et l'ajouter à PROVIDERS.
 """
-import csv
 import json
 import re
 from pathlib import Path
-
-import yaml
 
 
 class DataError(Exception):
     pass
 
 
-SAFE_FILE = re.compile(r"^[a-z0-9_-]+\.(csv|json|yaml|yml)$")
-NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
+SAFE_FILE = re.compile(r"^[a-z0-9_-]+\.json$")
 
 
 # ── Providers ──────────────────────────────────────────────────────────
 
-def file_provider(tenant_dir: Path, config: dict) -> list[dict]:
-    """Lit un fichier de tenants/<client>/data/ : CSV (séparateur ;), JSON ou YAML."""
+def json_provider(tenant_dir: Path, config: dict) -> list[dict]:
+    """Lit un fichier JSON de tenants/<client>/data/ : une liste d'objets."""
     name = config.get("file", "")
-    if not SAFE_FILE.match(name):  # pas de "../", seulement un nom de fichier
-        raise DataError(f"fichier '{name}' : nom invalide (a-z 0-9 _ - et .csv/.json/.yaml)")
+    if not SAFE_FILE.match(name):  # pas de "../", seulement un nom de fichier .json
+        raise DataError(f"fichier '{name}' : nom invalide (a-z 0-9 _ - et .json)")
     path = tenant_dir / "data" / name
     if not path.exists():
         raise DataError(f"fichier '{name}' introuvable dans data/")
-    text = path.read_text(encoding="utf-8-sig")  # -sig : accepte les CSV exportés d'Excel
-
-    if name.endswith(".csv"):
-        rows = []
-        for raw in csv.DictReader(text.splitlines(), delimiter=config.get("separator", ";")):
-            row = {}
-            for key, value in raw.items():
-                value = (value or "").strip()
-                if value == "":
-                    continue  # cellule vide = champ absent
-                row[key.strip()] = (float(value) if "." in value else int(value)) if NUMBER.match(value) else value
-            rows.append(row)
-        return rows
-
-    data = json.loads(text) if name.endswith(".json") else yaml.safe_load(text)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as err:
+        raise DataError(f"fichier '{name}' : JSON invalide, ligne {err.lineno} ({err.msg})") from None
     if not isinstance(data, list):
-        raise DataError(f"fichier '{name}' : doit contenir une liste de lignes")
+        raise DataError(f"fichier '{name}' : doit contenir une liste [ {{…}}, {{…}} ]")
     return data
 
 
 PROVIDERS = {
-    "file": file_provider,
+    "json": json_provider,
 }
 
 
