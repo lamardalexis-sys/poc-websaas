@@ -8,10 +8,10 @@ import re
 from pathlib import Path
 
 import yaml
-from flask import Flask, abort, jsonify, redirect, render_template, send_from_directory
+from flask import Flask, abort, jsonify, redirect, render_template, request, send_from_directory
 from markupsafe import Markup
 
-from actions import ACTIONS
+from actions import ACTIONS, ActionError
 from providers import DataContext, DataError
 
 ROOT = Path(__file__).parent
@@ -210,7 +210,18 @@ def run_action(tenant, page, block_id):
     action = ACTIONS.get(block["props"].get("action"))
     if action is None:
         return jsonify(error="Action non déclarée"), 400
-    return jsonify(action(client=data["name"], block_id=block_id))
+
+    def validate(values, rules, where):
+        check_values(values, rules, where, {})
+
+    ctx = {"client": data["name"], "block": block, "payload": request.get_json(silent=True) or {},
+           "data": DataContext(TENANTS / tenant, read_yaml(TENANTS / tenant / "tenant.yaml").get("sources")),
+           "validate": validate}
+    try:
+        return jsonify(action(ctx))
+    except (ActionError, ConfigError, DataError) as err:
+        # Message lisible pour l'utilisateur ; on retire le préfixe technique.
+        return jsonify(error=str(err).replace("Nouvelle ligne : ", "")), 400
 
 
 if __name__ == "__main__":

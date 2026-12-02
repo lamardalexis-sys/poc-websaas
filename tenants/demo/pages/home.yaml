@@ -91,7 +91,35 @@ main:
             where: { status: ready }
             pick: { label: name, page: page }   # champ du bouton : champ du JSON
 
-  # ── Section 4 · Tableau : toutes les lignes de la source ─────────
+  # ── Section 4 · Ajouter un client (écrit dans la source) ─────────
+  - section: ajout
+    blocks:
+      - id: ajout-client
+        component: record_form
+        props:
+          title: + Ajouter un client
+          source: dossiers
+          action: add_row
+          button_label: Ajouter au portefeuille
+          fields:
+            - { field: name, label: Nom du client, placeholder: ex. Cave des Aravis }
+            - { field: activity, label: Activité, placeholder: ex. Caviste }
+            - field: manager
+              label: Chef de mission
+              type: select
+              choices: Julie Perrot, Karim Benali, Sophie Garnier, Hélène Marchetti
+            - field: stage
+              label: Étape
+              type: select
+              choices: Saisie en cours, Révision en cours, Comptes annuels en cours, Comptes arrêtés
+            - { field: progress, label: Avancement (0 à 100), type: number, placeholder: "5" }
+            - { field: pieces, label: Pièces reçues (0 à 4), type: number, placeholder: "1" }
+            - field: status
+              label: Note de synthèse
+              type: select
+              choices: waiting=Après l'arrêté des comptes, ready=À préparer, review=À relire, validated=Validée
+
+  # ── Section 5 · Tableau : toutes les lignes de la source ─────────
   - section: dossiers
     blocks:
       - id: portefeuille

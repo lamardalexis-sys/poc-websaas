@@ -1,0 +1,16 @@
+# Formulaire d'ajout dans une source (ex. ajouter un client au portefeuille).
+# Les valeurs envoyées sont vérifiées par le serveur contre les `fields`
+# de la source dans tenant.yaml, puis la page se recharge.
+props:
+  title: required          # texte du bouton qui ouvre le formulaire, ex. "+ Ajouter un client"
+  source: required         # nom de la source (tenant.yaml → sources:)
+  action: required         # add_row
+  button_label: optional   # texte du bouton d'envoi (défaut : "Ajouter")
+  fields: required list    # les champs affichés, dans l'ordre
+
+fields:
+  field: required          # nom du champ dans la source, ex. name
+  label: required          # libellé affiché, ex. "Nom du client"
+  type: optional           # text (défaut) | number | select
+  choices: optional        # pour select : "valeur=Libellé, valeur=Libellé"
+  placeholder: optional

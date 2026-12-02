@@ -13,3 +13,13 @@ sources:
   dossiers:
     provider: json
     file: dossiers.json    # une liste d'objets, un par dossier
+    # Forme d'un dossier : sert à valider ce qu'on ajoute depuis la page.
+    fields:
+      name: required
+      activity: optional
+      manager: optional
+      stage: optional
+      progress: optional number
+      pieces: optional number
+      status: optional
+      page: optional page

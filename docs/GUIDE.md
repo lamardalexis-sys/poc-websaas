@@ -91,11 +91,56 @@ Ce qui sort d'une source est validé exactement comme une prop écrite à la mai
 
 Le nom de fichier d'une source est limité à `a-z 0-9 _ -` : impossible de lire hors de `data/`.
 
+### Ajouter des lignes depuis la page
+
+Pour qu'une page puisse écrire dans une source, la source déclare la **forme d'une ligne** dans `tenant.yaml` :
+
+```yaml
+sources:
+  dossiers:
+    provider: json
+    file: dossiers.json
+    fields:                     # mêmes règles que dans un component.yaml
+      name: required
+      progress: optional number
+      page: optional page
+```
+
+Puis on pose un bloc `record_form` sur la page :
+
+```yaml
+- id: ajout-client
+  component: record_form
+  props:
+    title: + Ajouter un client
+    source: dossiers
+    action: add_row
+    fields:
+      - { field: name, label: Nom du client }
+      - { field: progress, label: Avancement, type: number }
+      - { field: status, label: Note, type: select, choices: "waiting=En attente, ready=À préparer" }
+```
+
+À l'envoi, l'action `add_row` :
+
+1. ne garde que les champs affichés par le formulaire (un champ envoyé en plus est ignoré) ;
+2. coupe les textes à 200 caractères et convertit les nombres ;
+3. refuse une valeur qui n'est pas dans la liste d'un `select` ;
+4. valide la ligne contre les `fields` de la source ;
+5. refuse un `name` déjà présent ;
+6. écrit, puis la page se recharge : tableau et tuiles sont à jour.
+
+Une erreur s'affiche sous le bouton, avec le libellé du champ en cause, et rien n'est écrit.
+
+> **Limite actuelle** : le provider `json` écrit dans un fichier. Ça marche en local, mais **pas sur Vercel**, dont le disque est en lecture seule : le formulaire y affiche « il faut brancher une base de données ». Pour enregistrer en ligne, il faut un provider vers une vraie base (voir ci-dessous), avec les mêmes fonctions `read` et `append`.
+>
+> **Pas encore de connexion** : n'importe qui peut ouvrir la page et ajouter une ligne. À régler avant de mettre de vraies données en ligne.
+
 ### Ajouter un provider
 
-Un provider est une fonction `(dossier_du_client, config) -> liste de lignes`, à ajouter à `PROVIDERS` dans `providers.py`. Les pages n'ont rien à changer : seule la déclaration dans `tenant.yaml` passe de `provider: json` à, par exemple, `provider: sheets`.
+Un provider fournit une fonction `read(dossier_du_client, config) -> liste de lignes` et, pour qu'une page puisse écrire, `append(dossier_du_client, config, ligne)`. On l'ajoute à `PROVIDERS` dans `providers.py`. Les pages n'ont rien à changer : seule la déclaration dans `tenant.yaml` passe de `provider: json` à, par exemple, `provider: sheets`.
 
-Disponible : `json`. Pistes : Google Sheets, API REST du client, base SQL. Un provider qui appelle le réseau devra n'appeler que des adresses déclarées dans `tenant.yaml`, jamais une adresse construite depuis une donnée.
+Disponible : `json` (lecture et ajout, en local seulement pour l'ajout). Pistes : Google Sheets, API REST du client, base SQL. Un provider qui appelle le réseau devra n'appeler que des adresses déclarées dans `tenant.yaml`, jamais une adresse construite depuis une donnée.
 
 ## Assembler une appli client (objectif : 1 h)
 
@@ -199,3 +244,4 @@ Types disponibles : texte (par défaut), `number`, `page`, `list`. Toute prop no
 | `callout` | main | Encart mis en avant avec boutons vers d'autres pages (grisés sans page) |
 | `action_card` | main | Titre, texte, bouton qui lance une action serveur |
 | `client_table` | main | Tableau des dossiers avec recherche |
+| `record_form` | main | Formulaire repliable qui ajoute une ligne à une source |

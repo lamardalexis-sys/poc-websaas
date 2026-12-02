@@ -191,3 +191,64 @@ def test_data_errors(tmp_path, monkeypatch):
     broken(json_text='[{"name": "A",}]')                                                        # JSON invalide
     broken(json_text='{"name": "A"}')                                                           # pas une liste
     broken(tenant_text=original_tenant.replace("dossiers.json", "dossiers.csv"))                # autre format
+
+
+# --- Ajout depuis la page (record_form + add_row) ------------------------
+
+import json, os, stat
+
+
+def post_form(m, payload):
+    return m.app.test_client().post("/api/demo/home/ajout-client", json=payload)
+
+
+def test_add_client_from_page(tmp_path, monkeypatch):
+    m, demo = demo_copy(tmp_path, monkeypatch)
+    r = post_form(m, {"name": "Cave des Aravis", "manager": "Sophie Garnier", "stage": "Saisie en cours",
+                      "progress": "5", "pieces": "1", "status": "waiting"})
+    assert r.status_code == 200 and r.get_json()["reload"] is True
+    rows = json.loads((demo / "data" / "dossiers.json").read_text(encoding="utf-8"))
+    assert rows[-1] == {"name": "Cave des Aravis", "manager": "Sophie Garnier", "stage": "Saisie en cours",
+                        "progress": 5, "pieces": 1, "status": "waiting"}      # nombres convertis
+    html = m.app.test_client().get("/demo/").get_data(as_text=True)
+    assert "Cave des Aravis" in html and tiles(html)[3] == "11"
+
+
+def test_add_client_refused(tmp_path, monkeypatch):
+    m, demo = demo_copy(tmp_path, monkeypatch)
+    before = (demo / "data" / "dossiers.json").read_text(encoding="utf-8")
+    ok = {"name": "X", "manager": "Julie Perrot", "stage": "Saisie en cours", "status": "waiting"}
+    for payload, expected in (
+        ({**ok, "name": ""}, "obligatoire"),
+        ({**ok, "name": "Garage François"}, "existe déjà"),
+        ({**ok, "progress": "beaucoup"}, "nombre"),
+        ({**ok, "status": "hacked"}, "non proposée"),
+        ({**ok, "manager": "Inconnu"}, "non proposée"),
+        ("pas un objet", "invalide"),
+    ):
+        r = post_form(m, payload)
+        assert r.status_code == 400 and expected in r.get_json()["error"], (payload, r.get_json())
+    assert (demo / "data" / "dossiers.json").read_text(encoding="utf-8") == before   # rien écrit
+
+
+def test_add_client_ignores_unknown_fields(tmp_path, monkeypatch):
+    m, demo = demo_copy(tmp_path, monkeypatch)
+    post_form(m, {"name": "Y", "manager": "Julie Perrot", "stage": "Saisie en cours", "status": "waiting",
+                  "page": "https://evil.com", "admin": "1", "activity": "<script>x</script>"})
+    row = json.loads((demo / "data" / "dossiers.json").read_text(encoding="utf-8"))[-1]
+    assert "page" not in row and "admin" not in row                       # pas dans le formulaire
+    html = m.app.test_client().get("/demo/").get_data(as_text=True)
+    assert "<script>x</script>" not in html                               # texte échappé à l'affichage
+
+
+def test_read_only_disk_gives_clear_message(tmp_path, monkeypatch):
+    """Sur Vercel, le disque est en lecture seule : on simule l'échec d'écriture."""
+    m, demo = demo_copy(tmp_path, monkeypatch)
+    from pathlib import Path
+
+    def refuse(*args, **kwargs):
+        raise OSError("Read-only file system")
+
+    monkeypatch.setattr(Path, "write_text", refuse)
+    r = post_form(m, {"name": "Z", "manager": "Julie Perrot", "stage": "Saisie en cours", "status": "waiting"})
+    assert r.status_code == 400 and "base de données" in r.get_json()["error"]

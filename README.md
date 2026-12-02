@@ -32,7 +32,7 @@ components/           ← les types de blocs, un dossier chacun
     script.js           comportement du bouton
 
 app.py                ← tout le moteur (~200 lignes)
-actions.py            ← ce que font les boutons
+actions.py            ← ce que font les boutons et formulaires (prepare_note, add_row)
 providers.py          ← d'où viennent les données (fichier, plus tard Sheets, API…)
 templates/page.html   ← squelette commun : zones et sections
 public/static/        ← base.css (couleurs, mise en page) + runtime.js (appel serveur)
@@ -69,6 +69,10 @@ Les données sont séparées des pages : une **source** est déclarée dans `ten
     value: { from: dossiers, count: { status: ready } }
 ```
 
+On peut aussi **ajouter un client depuis la page** (« + Ajouter un client ») : le bloc `record_form` envoie le formulaire, le serveur vérifie la ligne contre la forme déclarée dans `tenant.yaml`, l'écrit dans la source et la page se recharge.
+
+> L'ajout fonctionne en local. **Sur Vercel, il ne peut pas enregistrer** : le disque y est en lecture seule, il faudra brancher une base de données. Il n'y a pas non plus de connexion : n'importe qui peut ajouter une ligne.
+
 Deux pages de démo, faites avec les mêmes blocs mais disposées autrement :
 
 - `/demo/` (`pages/home.yaml`) : sans sidebar, titre, 4 tuiles, encart, tableau.
@@ -94,6 +98,7 @@ Simplifié, mais ces protections restent, chacune couverte par un test :
 | Seuls `style.css` et `script.js` d'un composant sont publics | Exposer les fichiers internes |
 | Données des sources validées comme les props du YAML | Une donnée mal formée casse la page ou injecte un lien |
 | Fichiers de données limités à `data/` | Lire un autre fichier du serveur |
+| Formulaire : seuls les champs affichés sont gardés, choix vérifiés, textes limités à 200 caractères, 1 000 lignes max par source | Écrire un champ caché ou remplir le disque |
 | `yaml.safe_load` | Exécuter du code caché dans un YAML |
 
 Une erreur de YAML affiche un message précis (zone, section, bloc ou prop en cause) au lieu d'une page cassée.
