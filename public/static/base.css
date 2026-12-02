@@ -38,6 +38,8 @@ body {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
   align-items: start;
+  /* fond et bordure de la sidebar sur toute la hauteur, même si le contenu est plus long */
+  background: linear-gradient(to right, var(--surface) 279px, var(--border) 279px, var(--border) 280px, transparent 280px);
 }
 
 .zone-sidebar,
@@ -62,7 +64,7 @@ body {
 
 /* Tablette : 4 colonnes → 2, la colonne de gauche passe au-dessus */
 @media (max-width: 860px) {
-  .shell.has-sidebar { grid-template-columns: 1fr; }
+  .shell.has-sidebar { grid-template-columns: 1fr; background: none; }
   .zone-sidebar { position: static; min-height: 0; border-right: 0; border-bottom: 1px solid var(--border); }
   .cols-3, .cols-4 { --cols: 2; }
   .span-3, .span-4 { grid-column: span 2; }

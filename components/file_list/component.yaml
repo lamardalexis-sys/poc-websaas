@@ -1,0 +1,11 @@
+# Liste de fichiers ou de pièces, avec type et statut.
+props:
+  title: optional
+  items: required list
+  note: optional        # petite ligne sous la liste
+
+fields:
+  name: required        # ex. "999999999FEC20251231.txt"
+  detail: optional      # ex. "Exercice 2025, 1 893 lignes, 284 ko"
+  kind: optional        # fec · txt · pdf · xls · doc (pastille)
+  state: optional       # ready (défaut) · pending · missing

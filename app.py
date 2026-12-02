@@ -3,6 +3,7 @@
 URL /<client>/<page>  ->  tenants/<client>/tenant.yaml
                           tenants/<client>/pages/<page>.yaml
 """
+import copy
 import hashlib
 import inspect
 import json
@@ -102,22 +103,35 @@ def load_page(tenant: str, page: str) -> dict:
                                  and (TENANTS / tenant / "assets" / logo).exists()):
         raise ConfigError(f"{tenant}/tenant.yaml : logo '{logo}' introuvable dans assets/ (png, jpg ou webp)")
 
-    unknown = set(content) - {"title", *ZONES}
+    unknown = set(content) - {"title", "base", *ZONES}
     if unknown:
         raise ConfigError(f"{page}.yaml : zone inconnue {sorted(unknown)}, zones possibles : {ZONES}")
+
+    # `base: <page>` : les zones que cette page ne définit pas viennent de la
+    # page de base (ex. header et sidebar communs à toutes les pages d'un dossier).
+    inherited = {}
+    base = content.get("base")
+    if base is not None:
+        if not (isinstance(base, str) and SAFE_NAME.match(base)) or base == page:
+            raise ConfigError(f"{page}.yaml : base '{base}' invalide")
+        base_content = read_yaml(TENANTS / tenant / "pages" / f"{base}.yaml")
+        if "base" in base_content:
+            raise ConfigError(f"{page}.yaml : la page de base '{base}' ne peut pas avoir elle-même de base")
+        inherited = {z: copy.deepcopy(base_content[z]) for z in ZONES if z not in content and base_content.get(z)}
 
     # Toujours 3 niveaux : zone → sections (rangées) → blocs.
     data = DataContext(TENANTS / tenant, client.get("sources"))
     zones, seen = {}, set()
     for zone in ZONES:
-        zones[zone] = content.get(zone) or []
+        zones[zone] = content.get(zone) or inherited.get(zone) or []
         if not isinstance(zones[zone], list):
             raise ConfigError(f"Zone '{zone}' : doit être une liste de sections")
         for section in zones[zone]:
             check_section(section, zone, seen, data)
 
     blocks = [b for z in ZONES for s in zones[z] for b in s["blocks"]]
-    for b in blocks:  # `follow` doit viser un bloc de la même page
+    own = [b for z in ZONES if z not in inherited for s in zones[z] for b in s["blocks"]]
+    for b in own:  # `follow` doit viser un bloc de la même page (zones héritées : pas obligatoire)
         target = b["props"].get("follow")
         if target is not None and target not in seen:
             raise ConfigError(f"Bloc '{b['id']}' : follow vise '{target}', qui n'est pas sur la page")
@@ -244,7 +258,7 @@ def show_page(tenant, page="home"):
     # Composants présents sur la page : on ne charge que leur CSS/JS, s'ils existent.
     used = [{"name": n, "css": (COMPONENTS / n / "style.css").exists(), "js": (COMPONENTS / n / "script.js").exists()}
             for n in dict.fromkeys(b["component"] for b in data["blocks"])]
-    site = {"name": data["name"], "tenant": tenant,
+    site = {"name": data["name"], "tenant": tenant, "page": page,
             "logo": f"/assets/{tenant}/{data['logo']}" if data["logo"] else None}
     for sections in data["zones"].values():
         for section in sections:

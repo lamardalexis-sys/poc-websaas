@@ -36,3 +36,11 @@ sources:
       pieces: optional number
       status: optional
       page: optional page
+
+  # Dossier Menuiserie Arvel : chiffres des graphiques et de la balance.
+  # Une ligne de graphique = { label, value, compare }.
+  arvel_ca_mois:     { provider: json, file: arvel_ca_mois.json }
+  arvel_charges:     { provider: json, file: arvel_charges.json }
+  arvel_resultat:    { provider: json, file: arvel_resultat.json }
+  arvel_tresorerie:  { provider: json, file: arvel_tresorerie.json }
+  arvel_balance:     { provider: json, file: arvel_balance.json }

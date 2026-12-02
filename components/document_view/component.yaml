@@ -1,0 +1,18 @@
+# Document rendu comme une feuille : en-tête, encadré « L'essentiel »,
+# puis des sections (paragraphes ou puces), chacune avec un badge facultatif.
+props:
+  org: optional            # petite ligne en haut, ex. "Cabinet Démo"
+  title: required          # ex. "Note de synthèse — comptes de l'exercice 2025"
+  subtitle: optional
+  greeting: optional       # ex. "Madame, Monsieur,"
+  summary_title: optional  # titre de l'encadré, ex. "L'essentiel en 5 lignes"
+  summary: optional list   # les lignes de l'encadré (champ : text)
+  sections: optional list  # le corps du document
+  closing: optional        # phrase de fin
+
+# Champs d'une ligne de summary ou de sections.
+fields:
+  text: required
+  heading: optional        # titre de section, affiché avant le texte
+  kind: optional           # paragraph (défaut) · bullet
+  badge: optional          # confirmed · to_confirm

@@ -382,3 +382,80 @@ def test_missing_file_uses_deploy_version(tmp_path):
     """Sur Vercel, public/ n'est pas lisible par le serveur : pas de plantage."""
     import app as m
     assert m.asset_url("/static/base.css", tmp_path / "absent.css") == f"/static/base.css?v={m.DEPLOY_VERSION}"
+
+
+# --- Les 10 blocs tirés du PDF (pages du dossier Arvel) -------------------
+
+ARVEL = ("dossier-arvel", "arvel-balance", "arvel-pieces", "arvel-note")
+
+
+def test_arvel_pages_share_header_and_sidebar(client):
+    for page in ARVEL:
+        html = client.get(f"/demo/{page}").get_data(as_text=True)
+        assert 'class="zone-sidebar"' in html and "c-topbar" in html, page   # hérités via base:
+        assert html.count("c-tabs__tab") == 4
+
+
+def test_tab_nav_marks_current_page(client):
+    for page in ARVEL:
+        html = client.get(f"/demo/{page}").get_data(as_text=True)
+        active = re.findall(r'c-tabs__tab is-active"\s+href="/demo/([\w-]+)"', html)
+        assert active == [page]
+
+
+def test_base_rules(tmp_path, monkeypatch):
+    m, demo = demo_copy(tmp_path, monkeypatch)
+    pages = demo / "pages"
+    for bad in ("base: arvel-note", "base: ../tenant", "base: arvel-balance\nbase: x"):
+        (pages / "t.yaml").write_text(f"title: x\n{bad.splitlines()[0]}\n", encoding="utf-8")
+        with pytest.raises(m.ConfigError):
+            m.load_page("demo", "t")                      # base qui a une base / nom invalide
+    (pages / "t.yaml").write_text("title: x\nbase: t\n", encoding="utf-8")
+    with pytest.raises(m.ConfigError):
+        m.load_page("demo", "t")                          # se prendre soi-même pour base
+
+
+def test_overview_blocks(client):
+    html = client.get("/demo/dossier-arvel").get_data(as_text=True)
+    assert html.count('data-component="kpi_card"') == 4
+    assert "c-kpi--bad" in html and "c-kpi--good" in html
+    assert 'href="/demo/arvel-balance">Voir ces comptes' in html
+    assert "2025 : 2 324 k€" in html and "2024 : 1 968 k€" in html     # totaux du bar_chart
+    assert html.count('class="c-bars__group"') == 12
+    assert html.count('class="c-hbars__row"') == 8
+    assert "+53,1 %" in html                                          # charges externes
+    assert 'class="is-bad">+53,1 %' in html                            # higher_is_better: "no"
+    assert html.count('class="c-line__zero"') == 2                     # courbes qui passent sous 0
+
+
+def test_balance_groups(client):
+    html = client.get("/demo/arvel-balance").get_data(as_text=True)
+    assert html.count('class="c-ledger__group"') == 5
+    assert html.count('class="c-ledger__row"') == 25
+    assert "Classe 6 · Charges" in html and "639 999,99 D" in html
+
+
+def test_pieces_and_timeline(client):
+    html = client.get("/demo/arvel-pieces").get_data(as_text=True)
+    assert html.count('class="c-files__item"') == 4
+    assert html.count("c-timeline__item--done") == 4 and html.count("c-timeline__item--todo") == 1
+
+
+def test_note_and_panel(client):
+    html = client.get("/demo/arvel-note").get_data(as_text=True)
+    assert "L&#39;essentiel en 5 lignes" in html and html.count("<li>") >= 5
+    assert "c-doc__badge--to_confirm" in html
+    for tab, n in (("À vérifier", 3), ("Écarts", 4), ("Questions", 3), ("Contrôles", 6)):
+        assert f"{tab} <span>({n})</span>" in html
+    assert html.count("hidden>") >= 3                                  # 1 seul onglet ouvert
+
+
+def test_chart_data_validated(tmp_path, monkeypatch):
+    m, demo = demo_copy(tmp_path, monkeypatch)
+    f = demo / "data" / "arvel_ca_mois.json"
+    for bad in ('[{"label": "Jan", "value": "125"}]',                 # texte au lieu d'un nombre
+                '[{"label": "Jan"}]',                                 # valeur manquante
+                '[{"label": "Jan", "value": 1, "color": "red"}]'):    # champ non prévu
+        f.write_text(bad, encoding="utf-8")
+        with pytest.raises(m.ConfigError):
+            m.load_page("demo", "dossier-arvel")

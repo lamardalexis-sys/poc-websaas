@@ -79,6 +79,21 @@ Les fonds clairs (`--brand-soft`, `--accent-soft`, `--success-soft`, `--danger-s
 
 Les valeurs finissent dans du CSS, donc `theme.py` n'accepte que des couleurs `#rrggbb` ou des mots d'une liste fermée. Un jeton inconnu ou une valeur hors liste affichent une erreur qui indique l'étage et le jeton en cause.
 
+## Pages qui partagent des zones : `base:`
+
+Les onglets d'un même dossier ont le même header et la même sidebar. Au lieu de les recopier, une page reprend les zones qu'elle ne définit pas depuis une page de base :
+
+```yaml
+# pages/arvel-balance.yaml
+title: Menuiserie Arvel SAS · Balance
+base: dossier-arvel      # header et sidebar viennent de dossier-arvel.yaml
+
+main:                    # seule la zone main est propre à cette page
+  - section: …
+```
+
+Un seul niveau : une page de base ne peut pas avoir elle-même de `base:`. Une zone écrite dans la page remplace entièrement celle de la base.
+
 ## Les données : séparées des pages
 
 Une page dit **quoi afficher et où**. Les données viennent d'une **source**, déclarée une fois par client.
@@ -352,17 +367,34 @@ Types disponibles : texte (par défaut), `number`, `page`, `list`. Toute prop no
 | `site.tenant` | Le dossier du client, pour construire les liens |
 | `site.logo` | L'URL du logo du client, ou rien |
 
-## Catalogue actuel
+## Catalogue actuel (20 blocs)
 
 | Bloc | Zone habituelle | Contenu |
 |---|---|---|
+| **Structure** | | |
 | `topbar` | header | Logo, nom du client, exercice, initiales |
-| `status_card` | sidebar | État d'un agent ; avec `follow:`, suit une action en direct |
-| `info_list` | sidebar, main | Liste libellé / valeur |
 | `page_title` | main | Titre, sous-titre, fil d'Ariane |
+| `tab_nav` | main | Onglets entre pages ; l'onglet de la page en cours est souligné |
+| **Chiffres** | | |
 | `stat_tile` | main, 3-4 colonnes | Un chiffre et son libellé |
+| `kpi_card` | main, 4 colonnes | Chiffre clé : évolution colorée (`tone`), icône, source, lien |
+| `bar_chart` | main, 2 colonnes | Barres verticales N / N-1 par période, totaux en légende |
+| `hbar_chart` | main, 2 colonnes | Barres horizontales avec évolution en % (`higher_is_better`) |
+| `line_chart` | main, 2 colonnes | Courbes N / N-1, ligne zéro si les valeurs passent sous 0 |
+| **Listes et tableaux** | | |
+| `client_table` | main | Tableau des dossiers avec recherche |
+| `ledger_table` | main | Tableau groupé par catégorie, filtre (`6, 7` = numéros qui commencent par 6 ou 7) |
+| `file_list` | main | Fichiers / pièces avec type et statut |
+| `timeline` | main, sidebar | Historique daté : fait, en cours, à venir |
+| `info_list` | sidebar, main | Liste libellé / valeur |
+| **Documents et revue** | | |
+| `document_view` | main, 2/3 | Document rendu : en-tête, encadré « L'essentiel », sections, badges |
+| `tabbed_panel` | main, 1/3 | Panneau à onglets (créés depuis le champ `tab`), badges, lignes techniques `mono` |
+| **Actions** | | |
 | `callout` | main | Encart mis en avant avec boutons vers d'autres pages (grisés sans page) |
 | `action_card` | main | Titre, texte, bouton qui lance une action serveur |
 | `agent_flow` | main | Pièces → agent et ses étapes → ce qu'on reçoit ; suit l'action longue en direct |
-| `client_table` | main | Tableau des dossiers avec recherche |
+| `status_card` | sidebar | État d'un agent ; avec `follow:`, suit une action en direct |
 | `record_form` | main | Formulaire repliable qui ajoute une ligne à une source |
+
+Les trois graphiques lisent **la même forme de données** : une ligne = `{ label, value, compare }`. Une même source peut donc passer d'un graphique à l'autre en changeant seulement `component:`.

@@ -26,7 +26,7 @@ tenants/              ← le contenu de chaque client (ce que tu modifies le plu
     pages/dossier-arvel.yaml
 
 components/           ← les types de blocs, un dossier chacun
-  action_card/         (et les 7 autres blocs : même forme)
+  action_card/         (et les 19 autres blocs : même forme, catalogue dans docs/GUIDE.md)
     component.yaml      props acceptées (required / optional)
     template.html       HTML du bloc
     style.css           apparence
@@ -82,7 +82,7 @@ On peut aussi **ajouter un client depuis la page** (« + Ajouter un client ») :
 Deux pages de démo, faites avec les mêmes blocs mais disposées autrement :
 
 - `/demo/` (`pages/home.yaml`) : sans sidebar, titre, 4 tuiles, encart, tableau.
-- `/demo/dossier-arvel` (`pages/dossier-arvel.yaml`) : avec sidebar, 4 tuiles, puis un 2/3 + 1/3.
+- `/demo/dossier-arvel` et ses onglets `arvel-balance`, `arvel-pieces`, `arvel-note` : un dossier complet sur 4 pages (agent, chiffres clés, graphiques, balance, pièces, historique, note et panneau de revue). Les 3 onglets reprennent le header et la sidebar de la première page avec `base: dossier-arvel`.
 
 ![Dossier](docs/dossier.png)
 

@@ -1,0 +1,8 @@
+# Onglets entre pages : l'onglet de la page en cours est souligné.
+props:
+  items: required list
+
+fields:
+  label: required      # texte de l'onglet
+  page: required page  # page ouverte par l'onglet
+  dot: optional        # pastille : accent · brand · success (ex. note à préparer)

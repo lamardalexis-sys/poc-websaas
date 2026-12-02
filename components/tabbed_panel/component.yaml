@@ -1,0 +1,15 @@
+# Panneau à onglets (ex. À vérifier · Écarts · Questions · Contrôles).
+# Les onglets sont créés à partir du champ `tab` des éléments, dans l'ordre
+# d'apparition ; le nombre d'éléments s'affiche à côté du nom.
+props:
+  items: required list
+  intro: optional          # petite phrase en haut du panneau
+  footer: optional         # petite phrase en bas du panneau
+
+fields:
+  tab: required            # nom de l'onglet, ex. "À vérifier"
+  title: optional          # ex. "Énergie (eau, électricité)"
+  text: optional
+  value: optional          # valeur à droite du titre, ex. "+356 k€"
+  badge: optional          # confirmed · to_confirm
+  format: optional         # text (défaut) · mono (journal, lignes techniques)

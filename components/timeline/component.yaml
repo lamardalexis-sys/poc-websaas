@@ -1,0 +1,9 @@
+# Historique daté : les étapes faites, puis celles à venir.
+props:
+  title: optional
+  items: required list
+
+fields:
+  label: required     # ex. "Révision terminée par Julie Perrot"
+  date: optional      # texte, ex. "20 mars 2026" ou "À préparer"
+  state: optional     # done (défaut) · current · todo
