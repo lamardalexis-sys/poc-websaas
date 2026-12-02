@@ -1,8 +1,65 @@
-# Une page = une liste de blocs. Ajouter un composant à la page,
-# c'est ajouter une entrée ici. Rien à toucher dans le code.
+# ═══════════════════════════════════════════════════════════════════
+#  PAGE : Espace client (/demo/)
+#
+#  La page a 3 zones. Chaque zone est une liste de blocs.
+#
+#   ┌─────────────────────── header ───────────────────────┐
+#   ├─── sidebar ───┬──────────────── main ────────────────┤
+#   │               │                                       │
+#   │               │                                       │
+#   └───────────────┴───────────────────────────────────────┘
+#
+#  Un bloc = un id unique + un composant (dossier de components/)
+#  + ses props (voir le component.yaml du composant).
+#  Une zone vide ou absente n'est pas affichée.
+# ═══════════════════════════════════════════════════════════════════
+
 title: Espace client
 
-blocks:
+
+# ─────────────────────────────────────────────────────────────────
+#  ZONE 1 · HEADER — barre du haut
+# ─────────────────────────────────────────────────────────────────
+header:
+
+  - id: barre
+    component: topbar
+    props:
+      subtitle: Production comptable
+      year: "2025"
+      user: JP
+
+
+# ─────────────────────────────────────────────────────────────────
+#  ZONE 2 · SIDEBAR — colonne de gauche
+# ─────────────────────────────────────────────────────────────────
+sidebar:
+
+  - id: agent
+    component: status_card
+    props:
+      label: Agent Note de synthèse
+      title: Prêt
+      text: 2 dossiers ont leurs comptes arrêtés
+      state: ready          # waiting · ready · running · done
+
+  - id: exercice
+    component: info_list
+    props:
+      title: Exercice en cours
+      items:
+        - { label: Exercice, value: "2025" }
+        - { label: Clôture, value: 31/12/2025 }
+        - { label: Dossiers, value: "12" }
+        - { label: Chefs de mission, value: "4" }
+
+
+# ─────────────────────────────────────────────────────────────────
+#  ZONE 3 · MAIN — contenu principal
+# ─────────────────────────────────────────────────────────────────
+main:
+
+  # ── Bloc 3.1 · Action ───────────────────────────────────────────
   - id: note-synthese
     component: action_card
     props:
@@ -11,6 +68,7 @@ blocks:
       button_label: Préparer la note
       action: prepare_note
 
+  # ── Bloc 3.2 · Tableau du portefeuille ──────────────────────────
   - id: portefeuille
     component: client_table
     props:
@@ -25,67 +83,78 @@ blocks:
           progress: 100
           pieces: 4
           status: ready
-        - name: Orvanne Expertise & Conseil
-          activity: Expertise comptable, dossier interne du cabinet
+
+        - name: Atelier Morel
+          activity: Ébénisterie, agencement sur mesure
           manager: Hélène Marchetti
           stage: Comptes arrêtés, liasse télétransmise
           progress: 100
           pieces: 4
           status: ready
+
         - name: Boulangerie Duval
           activity: Boulangerie-pâtisserie
           manager: Karim Benali
           stage: Révision en cours
           progress: 25
           pieces: 1
+
         - name: Deschamps Paysages
           activity: Paysagiste, entretien d'espaces verts
           manager: Julie Perrot
           stage: Comptes annuels en cours
           progress: 50
           pieces: 3
+
         - name: Fromagerie Roy
           activity: Fromagerie, commerce de détail
           manager: Sophie Garnier
           stage: Révision en cours
           progress: 25
           pieces: 1
+
         - name: Garage François
           activity: Réparation automobile
           manager: Karim Benali
           stage: Saisie en cours
           progress: 5
           pieces: 1
+
         - name: Guichard Informatique SAS
           activity: Services informatiques aux entreprises
           manager: Sophie Garnier
           stage: Comptes annuels en cours
           progress: 50
           pieces: 3
+
         - name: Hôtel Schneider
           activity: Hôtellerie, 24 chambres
           manager: Julie Perrot
           stage: Révision en cours
           progress: 25
           pieces: 1
+
         - name: Lucas Ski Location
           activity: Location de matériel de ski
           manager: Sophie Garnier
           stage: Saisie en cours
           progress: 5
           pieces: 1
+
         - name: Pharmacie Leblanc
           activity: Pharmacie d'officine
           manager: Karim Benali
           stage: Révision en cours
           progress: 25
           pieces: 1
+
         - name: Restaurant Chez Breton
           activity: Restauration traditionnelle
           manager: Julie Perrot
           stage: Saisie en cours
           progress: 5
           pieces: 1
+
         - name: SCI Olivier Patrimoine
           activity: Location de biens immobiliers
           manager: Hélène Marchetti

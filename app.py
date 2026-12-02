@@ -21,6 +21,11 @@ COMPONENTS = ROOT / "components"
 SAFE_NAME = re.compile(r"^[a-z0-9_-]+$")    # pas de "../" vers d'autres dossiers
 HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")  # les couleurs finissent dans du CSS
 
+# Les 3 zones d'une page, dans l'ordre :  ┌──────── header ────────┐
+#                                         ├ sidebar ┬──── main ────┤
+#                                         └─────────┴──────────────┘
+ZONES = ("header", "sidebar", "main")
+
 app = Flask(__name__, static_folder="public/static")
 
 
@@ -46,16 +51,26 @@ def load_page(tenant: str, page: str) -> dict:
         if not HEX_COLOR.match(str(color)):
             raise ConfigError(f"{tenant} : la couleur '{key}' doit être au format #rrggbb")
 
-    blocks = []
-    for block in content.get("blocks", []):
-        name = block.get("component", "")
-        if not SAFE_NAME.match(name) or not (COMPONENTS / name).is_dir():
-            raise ConfigError(f"Bloc '{block.get('id')}' : composant inconnu '{name}'")
-        check_props(block, read_yaml(COMPONENTS / name / "component.yaml"))
-        blocks.append(block)
+    unknown = set(content) - {"title", *ZONES}
+    if unknown:
+        raise ConfigError(f"{page}.yaml : zone inconnue {sorted(unknown)}, zones possibles : {ZONES}")
+
+    zones, seen = {}, set()
+    for zone in ZONES:
+        zones[zone] = content.get(zone) or []
+        for block in zones[zone]:
+            block_id = block.get("id")
+            if not block_id or block_id in seen:
+                raise ConfigError(f"Zone '{zone}' : chaque bloc doit avoir un id unique ('{block_id}')")
+            seen.add(block_id)
+            name = block.get("component", "")
+            if not SAFE_NAME.match(name) or not (COMPONENTS / name).is_dir():
+                raise ConfigError(f"Bloc '{block_id}' : composant inconnu '{name}'")
+            check_props(block, read_yaml(COMPONENTS / name / "component.yaml"))
 
     return {"tenant": tenant, "page": page, "name": client.get("name", tenant),
-            "theme": theme, "title": content.get("title", ""), "blocks": blocks}
+            "theme": theme, "title": content.get("title", ""), "zones": zones,
+            "blocks": [b for zone in ZONES for b in zones[zone]]}
 
 
 def check_values(values: dict, rules: dict, where: str, rows_rules: dict) -> None:
@@ -91,11 +106,12 @@ def check_props(block: dict, spec: dict) -> None:
     check_values(props, spec.get("props", {}), f"Bloc '{block.get('id')}'", spec.get("fields", {}))
 
 
-def render_block(block: dict) -> Markup:
+def render_block(block: dict, site: dict | None = None) -> Markup:
     source = (COMPONENTS / block["component"] / "template.html").read_text(encoding="utf-8")
     # from_string + autoescape : le texte des props est échappé, pas de HTML injecté.
     template = app.jinja_env.from_string(source)
-    return Markup(template.render(block=block, props=block["props"]))
+    # `site` donne au bloc le nom du client (ex. pour la barre du haut).
+    return Markup(template.render(block=block, props=block["props"], site=site or {}))
 
 
 @app.errorhandler(ConfigError)
@@ -112,9 +128,12 @@ def home():
 @app.get("/<tenant>/<page>")
 def show_page(tenant, page="home"):
     data = load_page(tenant, page)
-    used = list(dict.fromkeys(b["component"] for b in data["blocks"]))
-    return render_template("page.html", **data, used=used,
-                           blocks_html=[render_block(b) for b in data["blocks"]])
+    # Composants présents sur la page : on ne charge que leur CSS/JS, s'ils existent.
+    used = [{"name": n, "css": (COMPONENTS / n / "style.css").exists(), "js": (COMPONENTS / n / "script.js").exists()}
+            for n in dict.fromkeys(b["component"] for b in data["blocks"])]
+    site = {"name": data["name"], "tenant": tenant}
+    html = {zone: [render_block(b, site) for b in blocks] for zone, blocks in data["zones"].items()}
+    return render_template("page.html", **data, used=used, html=html)
 
 
 @app.get("/components/<name>/<file>")

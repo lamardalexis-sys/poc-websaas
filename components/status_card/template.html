@@ -1,0 +1,9 @@
+{%- set state = props.state if props.state in ["waiting", "ready", "running", "done"] else "waiting" -%}
+<div class="c-status c-status--{{ state }}" data-component="status_card" data-block-id="{{ block.id }}">
+  <span class="c-status__dot" aria-hidden="true"></span>
+  <div>
+    {% if props.label %}<small>{{ props.label }}</small>{% endif %}
+    <strong>{{ props.title }}</strong>
+    {% if props.text %}<p>{{ props.text }}</p>{% endif %}
+  </div>
+</div>

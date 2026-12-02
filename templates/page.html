@@ -5,21 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ title }} · {{ name }}</title>
   <link rel="stylesheet" href="/static/base.css">
-  {% for c in used %}<link rel="stylesheet" href="/components/{{ c }}/style.css">{% endfor %}
+  {% for c in used if c.css %}<link rel="stylesheet" href="/components/{{ c.name }}/style.css">{% endfor %}
   <style>:root { --brand: {{ theme.brand or '#0f5c45' }}; --on-brand: {{ theme.on_brand or '#ffffff' }}; }</style>
 </head>
 <body>
-  <header class="topbar">
-    <span class="topbar__logo">{{ name[:2] | upper }}</span>
-    <strong>{{ name }}</strong>
-  </header>
+  {# Zone 1 — barre du haut #}
+  <header class="zone-header">{% for b in html.header %}{{ b }}{% endfor %}</header>
 
-  <main class="page" data-tenant="{{ tenant }}" data-page="{{ page }}">
-    <h1>{{ title }}</h1>
-    <div class="blocks">{% for html in blocks_html %}{{ html }}{% endfor %}</div>
-  </main>
+  <div class="shell {{ 'has-sidebar' if html.sidebar }}">
+    {# Zone 2 — colonne de gauche (absente si la zone est vide dans le YAML) #}
+    {% if html.sidebar %}
+    <aside class="zone-sidebar">{% for b in html.sidebar %}{{ b }}{% endfor %}</aside>
+    {% endif %}
+
+    {# Zone 3 — contenu #}
+    <main class="zone-main" data-tenant="{{ tenant }}" data-page="{{ page }}">
+      {% if title %}<h1>{{ title }}</h1>{% endif %}
+      {% for b in html.main %}{{ b }}{% endfor %}
+    </main>
+  </div>
 
   <script src="/static/runtime.js"></script>
-  {% for c in used %}<script src="/components/{{ c }}/script.js"></script>{% endfor %}
+  {% for c in used if c.js %}<script src="/components/{{ c.name }}/script.js"></script>{% endfor %}
 </body>
 </html>

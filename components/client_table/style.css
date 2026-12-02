@@ -26,6 +26,7 @@
 }
 .c-table__search:focus { outline: 2px solid var(--brand); outline-offset: -1px; }
 
+.c-table__scroll { overflow-x: auto; }
 .c-table__grid { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .c-table__grid th {
   text-align: left;
@@ -42,6 +43,7 @@
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
+.c-table__grid td:first-child { min-width: 250px; }
 .c-table__grid tr.is-highlight td:first-child { box-shadow: inset 3px 0 0 #a16207; }
 .c-table__grid small { display: block; color: var(--muted); font-size: .8rem; }
 
@@ -87,6 +89,7 @@
 /* Mobile : chaque ligne devient une carte */
 @media (max-width: 720px) {
   .c-table { padding: 16px; }
+  .c-table__scroll { overflow: visible; }
   .c-table__grid thead { display: none; }
   .c-table__grid, .c-table__grid tbody, .c-table__grid tr { display: block; }
   .c-table__grid tr {
@@ -97,7 +100,7 @@
     border-bottom: 1px solid var(--border);
   }
   .c-table__grid td { display: block; padding: 0; border: 0; white-space: normal !important; }
-  .c-table__grid td:first-child { grid-column: 1 / -1; }
+  .c-table__grid td:first-child { grid-column: 1 / -1; min-width: 0; }
   .c-table__grid td:not(:first-child)::before {
     content: attr(data-label);
     display: block;

@@ -1,0 +1,13 @@
+<div class="c-topbar" data-component="topbar" data-block-id="{{ block.id }}">
+  <div class="c-topbar__brand">
+    <span class="c-topbar__logo">{{ site.name.split()[:2] | map('first') | join | upper }}</span>
+    <div>
+      <strong>{{ site.name }}</strong>
+      {% if props.subtitle %}<small>{{ props.subtitle }}</small>{% endif %}
+    </div>
+  </div>
+  {% if props.year %}
+  <span class="c-topbar__year"><span>Exercice</span> <strong>{{ props.year }}</strong></span>
+  {% endif %}
+  {% if props.user %}<span class="c-topbar__user" title="Utilisateur connecté">{{ props.user }}</span>{% endif %}
+</div>

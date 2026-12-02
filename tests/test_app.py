@@ -15,10 +15,41 @@ def test_page_from_yaml(client):
     assert "/components/action_card/script.js" in html
 
 
-def test_other_tenant_same_component(client):
-    html = client.get("/orvanne/").get_data(as_text=True)
-    assert "Envoyer les relances" in html
-    assert "c-action-card__button--secondary" in html
+def test_three_zones(client):
+    html = client.get("/demo/").get_data(as_text=True)
+    header = html.index('class="zone-header"')
+    sidebar = html.index('class="zone-sidebar"')
+    main = html.index('class="zone-main"')
+    assert header < html.index("c-topbar") < sidebar             # topbar dans le header
+    assert sidebar < html.index("c-status") < main               # agent dans la sidebar
+    assert sidebar < html.index("c-info") < main
+    assert main < html.index("c-action-card") < html.index("c-table")
+    assert "Cabinet Démo" in html                                # nom repris de tenant.yaml
+
+
+def test_orvanne_removed(client):
+    assert client.get("/orvanne/").status_code == 404
+    assert "Orvanne" not in client.get("/demo/").get_data(as_text=True)
+
+
+def test_zone_errors(tmp_path, monkeypatch):
+    import app as m
+    (tmp_path / "t" / "pages").mkdir(parents=True)
+    (tmp_path / "t" / "tenant.yaml").write_text("name: T")
+    monkeypatch.setattr(m, "TENANTS", tmp_path)
+    page = tmp_path / "t" / "pages" / "home.yaml"
+    for bad in ("footer: []",                                           # zone inconnue
+                "main:\n  - {component: info_list, props: {items: []}}",  # id manquant
+                "main:\n  - {id: a, component: info_list, props: {items: []}}\n"
+                "sidebar:\n  - {id: a, component: info_list, props: {items: []}}"):  # id en double
+        page.write_text(bad)
+        with pytest.raises(m.ConfigError):
+            m.load_page("t", "home")
+
+
+def test_no_404_for_missing_component_files(client):
+    html = client.get("/demo/").get_data(as_text=True)
+    assert "/components/topbar/script.js" not in html            # topbar n'a pas de JS
 
 
 def test_root_redirects_to_demo(client):

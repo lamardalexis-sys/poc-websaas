@@ -1,0 +1,6 @@
+# Petite carte d'état (ex. l'agent : prêt, en cours, terminé).
+props:
+  label: optional    # petite ligne au-dessus, ex. "Agent Note de synthèse"
+  title: required    # ex. "Prêt"
+  text: optional     # ex. "2 dossiers ont leurs comptes arrêtés"
+  state: optional    # waiting | ready | running | done  (défaut : waiting)
