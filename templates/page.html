@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ title }} · {{ name }}</title>
   {% if font_url %}<link rel="stylesheet" href="{{ font_url }}">{% endif %}
-  <link rel="stylesheet" href="/static/base.css">
-  {% for c in used if c.css %}<link rel="stylesheet" href="/components/{{ c.name }}/style.css">{% endfor %}
+  <link rel="stylesheet" href="{{ static_url('base.css') }}">
+  {% for c in used if c.css %}<link rel="stylesheet" href="{{ component_url(c.name, 'style.css') }}">{% endfor %}
   {# Style app (theme.yaml) + style client (tenant.yaml), déjà fusionnés et vérifiés #}
   <style>:root { {{ theme_css }} }</style>
 </head>
@@ -32,7 +32,7 @@
     <main class="zone-main" data-tenant="{{ tenant }}" data-page="{{ page }}">{{ sections(zones.main) }}</main>
   </div>
 
-  <script src="/static/runtime.js"></script>
-  {% for c in used if c.js %}<script src="/components/{{ c.name }}/script.js"></script>{% endfor %}
+  <script src="{{ static_url('runtime.js') }}"></script>
+  {% for c in used if c.js %}<script src="{{ component_url(c.name, 'script.js') }}"></script>{% endfor %}
 </body>
 </html>

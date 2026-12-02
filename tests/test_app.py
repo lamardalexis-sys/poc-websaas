@@ -355,3 +355,30 @@ def test_components_use_tokens_only():
     for css in pathlib.Path("components").glob("*/style.css"):
         hard = re.findall(r"#[0-9a-fA-F]{3,6}\b", css.read_text(encoding="utf-8"))
         assert not hard, f"{css} : couleurs en dur {hard}, utiliser les jetons (var(--…))"
+
+
+# --- Cache : jamais de mélange de versions -------------------------------
+
+def test_page_never_cached_and_assets_versioned(client):
+    r = client.get("/demo/")
+    assert r.headers["Cache-Control"] == "no-store"
+    html = r.get_data(as_text=True)
+    assert re.search(r'/static/base\.css\?v=[0-9a-f]{8}"', html)
+    assert re.search(r'/components/stat_tile/style\.css\?v=[0-9a-f]{8}"', html)
+    assert client.get("/components/stat_tile/style.css?v=abc").status_code == 200
+
+
+def test_version_changes_with_content(tmp_path):
+    import app as m
+    f = tmp_path / "x.css"
+    f.write_text("a{}")
+    v1 = m.asset_url("/x.css", f)
+    f.write_text("b{}")
+    os.utime(f, (f.stat().st_atime, f.stat().st_mtime + 5))
+    assert m.asset_url("/x.css", f) != v1
+
+
+def test_missing_file_uses_deploy_version(tmp_path):
+    """Sur Vercel, public/ n'est pas lisible par le serveur : pas de plantage."""
+    import app as m
+    assert m.asset_url("/static/base.css", tmp_path / "absent.css") == f"/static/base.css?v={m.DEPLOY_VERSION}"

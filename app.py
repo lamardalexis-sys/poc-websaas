@@ -3,6 +3,7 @@
 URL /<client>/<page>  ->  tenants/<client>/tenant.yaml
                           tenants/<client>/pages/<page>.yaml
 """
+import hashlib
 import inspect
 import json
 import os
@@ -31,6 +32,45 @@ SAFE_IMAGE = re.compile(r"^[a-z0-9_-]+\.(png|jpg|jpeg|webp)$")  # logo : pas de 
 ZONES = ("header", "sidebar", "main")
 
 app = Flask(__name__, static_folder="public/static")
+
+
+# ── Cache ─────────────────────────────────────────────────────────────
+# Une page et ses fichiers CSS/JS doivent toujours venir de la même version.
+# 1. La page HTML n'est jamais gardée en cache.
+# 2. Chaque fichier est appelé avec l'empreinte de son contenu (?v=…) :
+#    s'il change, son adresse change, l'ancien ne peut pas être réutilisé.
+
+_versions = {}
+
+
+# Sur Vercel, les fichiers de public/ partent sur le CDN et ne sont pas lisibles
+# par le serveur : on prend alors l'identifiant du déploiement, qui change à
+# chaque mise en ligne.
+DEPLOY_VERSION = (os.environ.get("VERCEL_DEPLOYMENT_ID") or os.environ.get("VERCEL_GIT_COMMIT_SHA") or "dev")[-8:]
+
+
+def asset_url(url: str, path: Path) -> str:
+    """'/static/base.css' -> '/static/base.css?v=3f2a91c0' (empreinte du contenu)."""
+    try:
+        mtime = path.stat().st_mtime
+    except OSError:
+        return f"{url}?v={DEPLOY_VERSION}"
+    cached = _versions.get(path)
+    if not cached or cached[0] != mtime:
+        cached = (mtime, hashlib.sha256(path.read_bytes()).hexdigest()[:8])
+        _versions[path] = cached
+    return f"{url}?v={cached[1]}"
+
+
+app.jinja_env.globals["static_url"] = lambda name: asset_url(f"/static/{name}", ROOT / "public" / "static" / name)
+app.jinja_env.globals["component_url"] = lambda comp, name: asset_url(f"/components/{comp}/{name}", COMPONENTS / comp / name)
+
+
+@app.after_request
+def no_cache_for_pages(response):
+    if response.mimetype == "text/html":
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 class ConfigError(Exception):

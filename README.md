@@ -113,3 +113,5 @@ Une erreur de YAML affiche un message précis (zone, section, bloc ou prop en ca
 ## Vercel
 
 Rien à configurer : Vercel trouve `app.py` et installe `requirements.txt`. Les fichiers de `public/` partent sur le CDN, ceux de `tenants/` et `components/` sont embarqués dans la fonction. Variable optionnelle : `DEFAULT_TENANT` pour changer la redirection de la racine.
+
+Cache : les pages ne sont jamais gardées en cache (`no-store`), et chaque fichier CSS/JS est appelé avec une empreinte (`style.css?v=3f2a91c0`) qui change dès que le fichier change, ou à chaque déploiement sur Vercel. Un navigateur ne peut donc pas mélanger une ancienne page et de nouveaux styles.
