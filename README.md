@@ -55,7 +55,17 @@ blocks:
 - Ajouter une page : un fichier `.yaml` de plus dans `pages/`.
 - Ajouter un client : un dossier de plus dans `tenants/`.
 - Ajouter un type de bloc : un dossier de plus dans `components/`.
+- Un bloc qui affiche des données (tableau) : une prop de type `list`, dont les champs de chaque ligne sont décrits sous `fields:` dans `component.yaml` (voir `components/client_table/`).
 - Donner un comportement à un bouton : une fonction dans `actions.py`, ajoutée au dictionnaire `ACTIONS`.
+
+## Composants disponibles
+
+| Composant | Contenu |
+|---|---|
+| `action_card` | Titre, texte, bouton qui lance une action serveur |
+| `client_table` | Tableau des dossiers clients avec recherche, avancement, pièces et statut de la note. Passe en cartes sur mobile. |
+
+![Tableau](docs/table.png)
 
 ## Sécurité
 
@@ -64,7 +74,8 @@ Simplifié, mais ces protections restent, chacune couverte par un test :
 | Protection | Ce qu'elle empêche |
 |---|---|
 | Noms de client, page et composant limités à `a-z 0-9 _ -` | Lire un fichier hors de `tenants/` avec `../` |
-| Props vérifiées contre `component.yaml` | Une faute ou un champ en trop passe inaperçu |
+| Props et lignes de tableau vérifiées contre `component.yaml` (champs connus, texte ou nombre) | Une faute ou un champ en trop passe inaperçu |
+| Nombres du tableau bornés (avancement 0-100, pièces 0-4), statut inconnu → « en attente » | Un chiffre faux casse l'affichage |
 | Texte des props échappé | Injecter du HTML ou du JavaScript via le YAML |
 | Couleurs du thème au format `#rrggbb` | Injecter du CSS |
 | Action choisie par le serveur d'après le YAML | Le navigateur lance une fonction non prévue |

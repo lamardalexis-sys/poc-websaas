@@ -1,0 +1,15 @@
+# Tableau du portefeuille clients, avec recherche.
+props:
+  title: required
+  subtitle: optional
+  rows: required list
+
+# Champs autorisés dans chaque ligne de `rows`.
+fields:
+  name: required              # nom du client
+  activity: optional          # activité, affichée sous le nom
+  manager: optional           # chef de mission
+  stage: optional             # étape en cours, ex. "Révision en cours"
+  progress: optional number   # avancement de 0 à 100
+  pieces: optional number     # pièces reçues, de 0 à 4
+  status: optional            # waiting | ready | review | validated

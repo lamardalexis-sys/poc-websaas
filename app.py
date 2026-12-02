@@ -58,20 +58,37 @@ def load_page(tenant: str, page: str) -> dict:
             "theme": theme, "title": content.get("title", ""), "blocks": blocks}
 
 
-def check_props(block: dict, spec: dict) -> None:
-    """Compare les props du bloc au contrat du composant (component.yaml)."""
-    allowed = spec.get("props", {})  # ex. {title: required, text: optional}
-    props = block.setdefault("props", {})
-    where = f"Bloc '{block.get('id')}'"
+def check_values(values: dict, rules: dict, where: str, rows_rules: dict) -> None:
+    """Vérifie un dict de valeurs contre des règles du type
+    `title: required`, `rows: required list`, `progress: optional number`."""
+    if not isinstance(values, dict):
+        raise ConfigError(f"{where} : doit être une liste de champs (clé: valeur)")
 
-    for key, value in props.items():
-        if key not in allowed:
-            raise ConfigError(f"{where} : prop inconnue '{key}'")
-        if not isinstance(value, str):
+    for key, value in values.items():
+        if key not in rules:
+            raise ConfigError(f"{where} : champ inconnu '{key}'")
+        kind = rules[key].split()[-1]  # "required list" -> "list"
+        if kind == "list":
+            if not isinstance(value, list):
+                raise ConfigError(f"{where} : '{key}' doit être une liste")
+            for i, item in enumerate(value, 1):
+                check_values(item, rows_rules, f"{where}, {key} n°{i}", {})
+        elif kind == "number":
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ConfigError(f"{where} : '{key}' doit être un nombre")
+        elif not isinstance(value, str):
             raise ConfigError(f"{where} : '{key}' doit être un texte")
-    for key, rule in allowed.items():
-        if rule == "required" and key not in props:
-            raise ConfigError(f"{where} : prop obligatoire manquante '{key}'")
+
+    for key, rule in rules.items():
+        if rule.startswith("required") and key not in values:
+            raise ConfigError(f"{where} : champ obligatoire manquant '{key}'")
+
+
+def check_props(block: dict, spec: dict) -> None:
+    """Compare les props du bloc au contrat du composant (component.yaml).
+    `fields` décrit les champs autorisés dans chaque ligne d'une prop `list`."""
+    props = block.setdefault("props", {})
+    check_values(props, spec.get("props", {}), f"Bloc '{block.get('id')}'", spec.get("fields", {}))
 
 
 def render_block(block: dict) -> Markup:
