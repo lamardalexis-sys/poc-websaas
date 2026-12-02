@@ -75,6 +75,19 @@
     "compare": "86 007,03 C"
   },
   {
+    "group": "Classe 5 · Financier",
+    "code": "512000",
+    "label": "Banque",
+    "value": "28 450,32 D",
+    "compare": "160 012,40 D"
+  },
+  {
+    "group": "Classe 5 · Financier",
+    "code": "519000",
+    "label": "Concours bancaires courants",
+    "value": "77 450,32 C"
+  },
+  {
     "group": "Classe 6 · Charges",
     "code": "601000",
     "label": "Achats de matières premières",
@@ -171,5 +184,19 @@
     "label": "Frais postaux et de télécommunications",
     "value": "5 799,96 D",
     "compare": "5 499,96 D"
+  },
+  {
+    "group": "Classe 7 · Produits",
+    "code": "701000",
+    "label": "Ventes de produits finis",
+    "value": "2 210 000,00 C",
+    "compare": "1 852 000,00 C"
+  },
+  {
+    "group": "Classe 7 · Produits",
+    "code": "707000",
+    "label": "Ventes de marchandises",
+    "value": "114 000,00 C",
+    "compare": "116 000,00 C"
   }
 ]

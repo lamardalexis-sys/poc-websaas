@@ -27,4 +27,11 @@ document.querySelectorAll('[data-component="ledger_table"]').forEach((block) => 
     count.textContent = `${visible} ligne${visible > 1 ? "s" : ""}`;
     empty.hidden = visible > 0;
   });
+
+  // Ouvert depuis un lien avec ?q=… (ex. un chiffre clé) : filtre déjà appliqué.
+  const q = new URLSearchParams(location.search).get("q");
+  if (q) {
+    input.value = q;
+    input.dispatchEvent(new Event("input"));
+  }
 });

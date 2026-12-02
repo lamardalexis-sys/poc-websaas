@@ -212,6 +212,33 @@ Un provider fournit une fonction `read(dossier_du_client, config) -> liste de li
 
 Disponible : `json` (lecture et ajout, en local seulement pour l'ajout). Pistes : Google Sheets, API REST du client, base SQL. Un provider qui appelle le réseau devra n'appeler que des adresses déclarées dans `tenant.yaml`, jamais une adresse construite depuis une donnée.
 
+## Le retour
+
+Deux retours, avec le même bloc `back_link` :
+
+| Retour | YAML | Exemple |
+|---|---|---|
+| **Fixe** : toujours la même page | `page: home` | « ‹ Retour à la liste des clients » en haut de la sidebar |
+| **Contextuel** : là d'où l'on vient | `contextual: "yes"` | « ‹ Retour aux chiffres clés » sur la balance, seulement si on l'a ouverte depuis un chiffre clé |
+
+**Comment marche le retour contextuel.** Un lien qui veut un retour ajoute `?from=<page>&at=<bloc>` à son adresse (c'est automatique pour le lien d'un `kpi_card`). Sur la page ouverte, un `back_link` contextuel lit ces deux paramètres et ramène à `/<client>/<page>#bloc-<id>` : la page d'origine, défilée sur le bloc de départ. Chaque bloc a pour cela une ancre `id="bloc-<id>"`. Sans ces paramètres (on est arrivé directement), le bloc n'affiche rien et ne laisse pas de trou.
+
+**Filtre transmis.** Un `kpi_card` peut aussi passer un filtre : `link_filter: "6, 7"` ouvre la balance déjà filtrée sur les classes 6 et 7 (`?q=`). Le bouton « précédent » du navigateur retrouve le même filtre.
+
+**Sécurité.** `from` n'est gardé que si c'est le nom d'une page qui existe chez ce client ; `at` que s'il a la forme d'un id de bloc. Une adresse trafiquée (`from=https://…`, `from=../…`, une page inexistante) ne produit aucun lien.
+
+**Bloqué pendant une action.** `lock_during: <id>` empêche de quitter la page tant que l'action de ce bloc tourne (ex. l'agent), avec `lock_message` à la place. Le lien est marqué `aria-disabled` et redevient normal à la fin.
+
+```yaml
+- id: retour-clients
+  component: back_link
+  props:
+    label: Retour à la liste des clients
+    page: home
+    lock_during: note-synthese
+    lock_message: "L'agent travaille sur ce dossier : attendez la fin pour revenir à la liste."
+```
+
 ## Les boutons : aller ou agir
 
 Un bouton fait **l'une de deux choses**, et le YAML dit laquelle :
@@ -381,17 +408,18 @@ Types disponibles : texte (par défaut), `number`, `page`, `list`. Toute prop no
 | `site.tenant` | Le dossier du client, pour construire les liens |
 | `site.logo` | L'URL du logo du client, ou rien |
 
-## Catalogue actuel (20 blocs)
+## Catalogue actuel (21 blocs)
 
 | Bloc | Zone habituelle | Contenu |
 |---|---|---|
 | **Structure** | | |
 | `topbar` | header | Logo, nom du client, exercice, initiales |
 | `page_title` | main | Titre, sous-titre, fil d'Ariane |
+| `back_link` | sidebar, main | « ‹ Retour à … » fixe (`page`) ou contextuel (`contextual`), bloquable pendant une action |
 | `tab_nav` | main | Onglets entre pages ; l'onglet de la page en cours est souligné ; un onglet peut suivre une action (`follow`) |
 | **Chiffres** | | |
 | `stat_tile` | main, 3-4 colonnes | Un chiffre et son libellé |
-| `kpi_card` | main, 4 colonnes | Chiffre clé : évolution colorée (`tone`), icône, source, lien |
+| `kpi_card` | main, 4 colonnes | Chiffre clé : évolution colorée (`tone`), icône, source, lien avec retour et filtre (`link_filter`) |
 | `bar_chart` | main, 2 colonnes | Barres verticales N / N-1 par période, totaux en légende |
 | `hbar_chart` | main, 2 colonnes | Barres horizontales avec évolution en % (`higher_is_better`) |
 | `line_chart` | main, 2 colonnes | Courbes N / N-1, ligne zéro si les valeurs passent sous 0 |

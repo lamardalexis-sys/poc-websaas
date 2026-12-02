@@ -58,6 +58,8 @@ body {
 .span-3 { grid-column: span 3; }
 .span-4 { grid-column: span 4; }
 .cell > * { height: 100%; }      /* les blocs d'une même rangée ont la même hauteur */
+.cell { scroll-margin-top: 80px; }
+.cell:empty, .section:not(:has(> .cell:not(:empty))) { display: none; }  /* bloc sans rien à afficher (ex. retour contextuel absent) */ /* retour sur un bloc (#bloc-…) : pas caché sous la barre du haut */
 .zone-header .section { gap: 0; }
 
 .muted { color: var(--muted); }

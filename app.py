@@ -259,12 +259,31 @@ def show_page(tenant, page="home"):
     used = [{"name": n, "css": (COMPONENTS / n / "style.css").exists(), "js": (COMPONENTS / n / "script.js").exists()}
             for n in dict.fromkeys(b["component"] for b in data["blocks"])]
     site = {"name": data["name"], "tenant": tenant, "page": page,
-            "logo": f"/assets/{tenant}/{data['logo']}" if data["logo"] else None}
+            "logo": f"/assets/{tenant}/{data['logo']}" if data["logo"] else None,
+            "back": back_target(tenant, page)}
     for sections in data["zones"].values():
         for section in sections:
             for block in section["blocks"]:
                 block["html"] = render_block(block, site)
     return render_template("page.html", **data, used=used)
+
+
+def back_target(tenant: str, page: str):
+    """Retour contextuel : d'où vient-on ? (?from=<page>&at=<bloc>)
+
+    Un lien qui veut un retour ajoute ces deux paramètres (ex. « Voir ces comptes
+    dans la balance » depuis un chiffre clé). On ne les garde que s'ils
+    désignent une page existante de ce client : jamais une adresse externe.
+    """
+    origin, at = request.args.get("from", ""), request.args.get("at", "")
+    if not SAFE_NAME.match(origin) or origin == page:
+        return None
+    if not (TENANTS / tenant / "pages" / f"{origin}.yaml").exists():
+        return None
+    url = f"/{tenant}/{origin}"
+    if SAFE_NAME.match(at):
+        url += f"#bloc-{at}"
+    return {"page": origin, "url": url}
 
 
 @app.get("/components/<name>/<file>")

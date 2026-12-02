@@ -26,7 +26,7 @@ tenants/              ← le contenu de chaque client (ce que tu modifies le plu
     pages/dossier-arvel.yaml
 
 components/           ← les types de blocs, un dossier chacun
-  action_card/         (et les 19 autres blocs : même forme, catalogue dans docs/GUIDE.md)
+  action_card/         (et les 20 autres blocs : même forme, catalogue dans docs/GUIDE.md)
     component.yaml      props acceptées (required / optional)
     template.html       HTML du bloc
     style.css           apparence
@@ -96,6 +96,7 @@ Simplifié, mais ces protections restent, chacune couverte par un test :
 |---|---|
 | Noms de client, page et composant limités à `a-z 0-9 _ -` | Lire un fichier hors de `tenants/` avec `../` |
 | Liens entre pages déclarés par un nom de page, jamais une URL | Un lien vers un site externe ou du `javascript:` |
+| Retour contextuel (`?from=`) gardé seulement si c'est une page existante du client | Un lien de retour détourné vers un autre site |
 | Props et lignes de tableau vérifiées contre `component.yaml` (champs connus, texte ou nombre) | Une faute ou un champ en trop passe inaperçu |
 | Nombres du tableau bornés (avancement 0-100, pièces 0-4), statut inconnu → « en attente » | Un chiffre faux casse l'affichage |
 | Texte des props échappé | Injecter du HTML ou du JavaScript via le YAML |

@@ -35,6 +35,16 @@ header:
 # ─────────────────────────────────────────────────────────────────
 sidebar:
 
+  - section: retour
+    blocks:
+      - id: retour-clients
+        component: back_link
+        props:
+          label: Retour à la liste des clients
+          page: home
+          lock_during: note-synthese     # bloqué pendant que l'agent travaille
+          lock_message: "L'agent travaille sur ce dossier : attendez la fin pour revenir à la liste."
+
   - section: etat
     blocks:
       - id: agent
@@ -135,6 +145,7 @@ main:
           source: Comptes 70 (ventes de l'exercice)
           link_label: Voir ces comptes dans la balance
           link_page: arvel-balance
+          link_filter: "70"
       - id: kpi-resultat
         component: kpi_card
         props:
@@ -146,6 +157,7 @@ main:
           source: Produits moins charges (classes 6 et 7), égal aux comptes annuels
           link_label: Voir ces comptes dans la balance
           link_page: arvel-balance
+          link_filter: "6, 7"
       - id: kpi-tresorerie
         component: kpi_card
         props:
@@ -157,6 +169,7 @@ main:
           source: Banques et caisse (512, 53) moins concours bancaires (519)
           link_label: Voir ces comptes dans la balance
           link_page: arvel-balance
+          link_filter: "5"
       - id: kpi-capitaux
         component: kpi_card
         props:
@@ -168,6 +181,7 @@ main:
           source: Capital, réserves, report à nouveau (10 à 14) et résultat
           link_label: Voir ces comptes dans la balance
           link_page: arvel-balance
+          link_filter: "10, 11, 12, 13, 14"
 
   # ── Section 5 · Activité : CA et charges (2 colonnes) ─────────
   #    Les chiffres viennent des sources arvel_* (tenant.yaml → data/).

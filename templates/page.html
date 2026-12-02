@@ -16,7 +16,7 @@
   {% for s in list %}
   <div class="section cols-{{ s.columns }}" data-section="{{ s.section }}">
     {#- style: du bloc : ses jetons ne s'appliquent qu'à lui -#}
-    {% for b in s.blocks %}<div class="cell span-{{ b.span }}"{% if b.style_css %} style="{{ b.style_css }}"{% endif %}>{{ b.html }}</div>{% endfor %}
+    {% for b in s.blocks %}<div class="cell span-{{ b.span }}" id="bloc-{{ b.id }}"{% if b.style_css %} style="{{ b.style_css }}"{% endif %}>{{ b.html }}</div>{% endfor %}
   </div>
   {% endfor %}
 {%- endmacro %}

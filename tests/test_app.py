@@ -442,7 +442,7 @@ def test_overview_blocks(client):
     html = client.get("/demo/dossier-arvel").get_data(as_text=True)
     assert html.count('data-component="kpi_card"') == 4
     assert "c-kpi--bad" in html and "c-kpi--good" in html
-    assert 'href="/demo/arvel-balance">Voir ces comptes' in html
+    assert 'href="/demo/arvel-balance?from=dossier-arvel&amp;at=kpi-resultat&amp;q=6%2C+7">Voir ces comptes' in html
     assert "2025 : 2 324 k€" in html and "2024 : 1 968 k€" in html     # totaux du bar_chart
     assert html.count('class="c-bars__group"') == 12
     assert html.count('class="c-hbars__row"') == 8
@@ -453,8 +453,8 @@ def test_overview_blocks(client):
 
 def test_balance_groups(client):
     html = client.get("/demo/arvel-balance").get_data(as_text=True)
-    assert html.count('class="c-ledger__group"') == 5
-    assert html.count('class="c-ledger__row"') == 25
+    assert html.count('class="c-ledger__group"') == 7
+    assert html.count('class="c-ledger__row"') == 29
     assert "Classe 6 · Charges" in html and "639 999,99 D" in html
 
 
@@ -482,3 +482,46 @@ def test_chart_data_validated(tmp_path, monkeypatch):
         f.write_text(bad, encoding="utf-8")
         with pytest.raises(m.ConfigError):
             m.load_page("demo", "dossier-arvel")
+
+
+# --- Retour (back_link) ----------------------------------------------------
+
+def test_fixed_back_on_every_dossier_page(client):
+    for page in ARVEL:
+        html = client.get(f"/demo/{page}").get_data(as_text=True)
+        assert re.search(r'class="c-back__link" href="/demo/home">.*?Retour à la liste des clients', html, re.S), page
+        assert 'data-lock="note-synthese"' in html                  # bloqué pendant l'agent
+
+
+def test_contextual_back_only_when_coming_from_a_link(client):
+    plain = client.get("/demo/arvel-balance").get_data(as_text=True)
+    assert "Retour aux chiffres clés" not in plain                  # arrivé directement : rien
+    html = client.get("/demo/arvel-balance?from=dossier-arvel&at=kpi-resultat&q=6%2C+7").get_data(as_text=True)
+    assert 'href="/demo/dossier-arvel#bloc-kpi-resultat">' in html and "Retour aux chiffres clés" in html
+    over = client.get("/demo/dossier-arvel").get_data(as_text=True)
+    assert 'id="bloc-kpi-resultat"' in over                         # l'ancre existe bien
+
+
+def test_contextual_back_cannot_be_hijacked(client):
+    for query in ("from=https://evil.com", "from=//evil.com", "from=..%2Ftenant", "from=inexistante",
+                  "from=arvel-balance",                              # soi-même
+                  "from=dossier-arvel&at=x%22+onmouseover%3Dalert(1)"):
+        html = client.get(f"/demo/arvel-balance?{query}").get_data(as_text=True)
+        assert "evil.com" not in html and "onmouseover=alert" not in html, query
+        if "at=" in query:   # from valide, at invalide : retour sans ancre
+            assert 'href="/demo/dossier-arvel">' in html
+        else:
+            assert "Retour aux chiffres clés" not in html, query
+
+
+def test_every_kpi_link_shows_accounts(client):
+    """Chaque « Voir ces comptes » doit mener à une balance non vide (même règle que le filtre JS)."""
+    from urllib.parse import parse_qs, unquote, urlparse
+    over = client.get("/demo/dossier-arvel").get_data(as_text=True)
+    codes = re.findall(r'class="c-ledger__code">(\d+)<', client.get("/demo/arvel-balance").get_data(as_text=True))
+    links = re.findall(r'href="(/demo/arvel-balance\?[^"]+)"', over)
+    assert len(links) == 4
+    for link in links:
+        q = parse_qs(urlparse(unquote(link.replace("&amp;", "&"))).query)["q"][0]
+        terms = [t.strip() for t in q.split(",")]
+        assert any(c.startswith(t) for c in codes for t in terms), f"aucun compte pour le filtre {q!r}"

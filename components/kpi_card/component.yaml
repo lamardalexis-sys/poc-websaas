@@ -8,3 +8,6 @@ props:
   source: optional        # d'où vient le chiffre, ex. "Comptes 70 (ventes)"
   link_label: optional    # ex. "Voir ces comptes dans la balance"
   link_page: optional page
+  link_filter: optional   # filtre transmis à la page (?q=), ex. "6, 7" pour la balance
+# Le lien emporte aussi ?from=<page>&at=<ce bloc> : la page ouverte peut afficher
+# un retour contextuel (bloc back_link avec contextual: "yes") qui ramène ici.

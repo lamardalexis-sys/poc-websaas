@@ -23,7 +23,9 @@
   <div class="c-kpi__foot">
     {% if props.source %}<p>{{ props.source }}</p>{% endif %}
     {% if props.link_label and props.link_page %}
-    <a href="/{{ site.tenant }}/{{ props.link_page }}">{{ props.link_label }}</a>
+    {%- set query = {"from": site.page, "at": block.id} -%}
+    {%- if props.link_filter %}{% set _ = query.update({"q": props.link_filter}) %}{% endif %}
+    <a href="/{{ site.tenant }}/{{ props.link_page }}?{{ query | urlencode }}">{{ props.link_label }}</a>
     {% endif %}
   </div>
   {% endif %}

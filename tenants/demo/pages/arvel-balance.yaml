@@ -33,7 +33,19 @@ main:
             - { label: Pièces, page: arvel-pieces }
             - { label: Note de synthèse, page: arvel-note, dot: accent, follow: note-synthese }
 
-  # ── Section 3 · Balance, groupée par classe de comptes ────────
+  # ── Section 3 · Retour contextuel ─────────────────────────────
+  # N'apparaît que si on arrive d'un chiffre clé (« Voir ces comptes dans la
+  # balance ») ; ramène à ce chiffre clé sur la Vue d'ensemble.
+  - section: retour
+    blocks:
+      - id: retour-chiffres
+        component: back_link
+        props:
+          label: Retour aux chiffres clés
+          contextual: "yes"
+          variant: link
+
+  # ── Section 4 · Balance, groupée par classe de comptes ────────
   - section: balance
     blocks:
       - id: balance
