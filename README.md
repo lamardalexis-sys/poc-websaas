@@ -18,6 +18,14 @@ Puis <http://127.0.0.1:5000> : deux espaces, `demo` et `orvanne`, même composan
 
 Tests : `pip install pytest && pytest`
 
+## Déployer sur Vercel
+
+Le repo est prêt : importer le projet sur Vercel suffit.
+
+- `pyproject.toml` indique l'app Flask à Vercel (`[tool.vercel] entrypoint = "run:app"`).
+- Le CSS/JS partagé est dans `public/static/` : Vercel le sert depuis son CDN, Flask le sert à la même URL en local.
+- Les fichiers `tenants/` et `components/` sont embarqués dans la fonction Python : modifier un YAML puis pousser redéploie la page.
+
 ## Comment ça marche
 
 ```
@@ -30,7 +38,7 @@ app/registry.py   découvre les composants dans components/
 app/__init__.py   rend la page (Flask + Jinja) et expose l'API d'actions
         │
         ▼
-navigateur : static/js/runtime.js branche chaque [data-component] sur son JS
+navigateur : public/static/js/runtime.js branche chaque [data-component] sur son JS
 ```
 
 ### Une page

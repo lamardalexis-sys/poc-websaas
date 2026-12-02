@@ -17,7 +17,9 @@ ASSETS = {"style.css", "script.js"}
 
 
 def create_app() -> Flask:
-    app = Flask(__name__, static_folder=str(ROOT / "static"))
+    # Les fichiers statiques sont dans public/static/ : sur Vercel, le CDN les
+    # sert directement depuis public/ ; en local, Flask les sert à la même URL.
+    app = Flask(__name__, static_folder=str(ROOT / "public" / "static"), static_url_path="/static")
     registry = Registry(COMPONENTS_DIR)
 
     def render_block(block) -> Markup:
