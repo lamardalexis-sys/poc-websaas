@@ -86,7 +86,7 @@ main:
             - { label: Vue d'ensemble, page: dossier-arvel }
             - { label: Balance, page: arvel-balance }
             - { label: Pièces, page: arvel-pieces }
-            - { label: Note de synthèse, page: arvel-note, dot: accent }
+            - { label: Note de synthèse, page: arvel-note, dot: accent, follow: note-synthese }
 
   # ── Section 3 · Agent ─────────────────────────────────────────
   # Le bouton lance l'action prepare_note SANS changer de page : les pièces
@@ -97,26 +97,28 @@ main:
         component: agent_flow
         props:
           title: Préparation de la note de synthèse 2025
-          subtitle: "4 pièces sur 4 dans le dossier : tout est prêt pour l'agent."
+          # Les pièces, dans l'ordre : leurs couleurs sont les séries 1 à 4 du thème
+          # (FEC N bleu, FEC N-1 vert d'eau, notes violet, comptes orange).
           inputs:
-            - { label: FEC 2025, detail: 1 893 lignes d'écritures, kind: fec }
-            - { label: FEC 2024, detail: "1 750 lignes, pour comparer", kind: fec }
-            - { label: Notes de révision du collaborateur, detail: 5 faits marquants, kind: txt }
-            - { label: Comptes annuels 2025, detail: Pour recouper le résultat, kind: pdf }
+            - { label: FEC 2025, detail: 1 893 lignes d'écritures, kind: FEC }
+            - { label: FEC 2024, detail: "1 750 lignes, pour comparer", kind: FEC }
+            - { label: Notes de révision du collaborateur, detail: 5 faits marquants, kind: TXT }
+            - { label: Comptes annuels 2025, detail: Pour recouper le résultat, kind: PDF }
           agent_title: Agent Note de synthèse
           agent_subtitle: Il prépare, vous relisez et validez
-          steps:
+          tasks:
             - { label: Calcule les écarts 2025 / 2024 }
             - { label: Cherche leur cause dans les écritures }
             - { label: Rédige la note }
             - { label: Recoupe chaque chiffre avec la comptabilité }
           button_label: Préparer la note de synthèse
-          action: prepare_note
+          action: prepare_note          # 9 étapes, ≈ 20 s (actions.py)
           output_title: Note de synthèse 2025
           deliverables:
             - { label: Note au format Word }
             - { label: Tableau des écarts (Excel) }
             - { label: Questions pour le rendez-vous client }
+          review_page: arvel-note       # bouton « Relire la note » à la fin
 
   # ── Section 4 · Chiffres clés (4 colonnes) ────────────────────
   - section: chiffres

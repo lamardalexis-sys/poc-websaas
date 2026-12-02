@@ -23,6 +23,14 @@ text: "#1a1f1c"         # texte principal
 muted: "#5b6460"        # texte secondaire
 border: "#e2e5e3"       # bordures
 
+# Couleurs de série : identité des pièces (FEC N, FEC N-1, notes, comptes)
+# et des séries des graphiques (N, N-1). Palette lisible par les daltoniens ;
+# toujours accompagnées d'un libellé, jamais utilisées pour du texte.
+series1: "#257de0"      # bleu       — FEC N, année N
+series2: "#00b894"      # vert d'eau — FEC N-1, année N-1
+series3: "#6a4ce2"      # violet     — notes du collaborateur
+series4: "#f47230"      # orange     — comptes annuels
+
 # ── Forme ─────────────────────────────────────────────────────────
 font: system            # system · inter · source-sans · dm-sans · serif
 radius: medium          # none · small · medium · large      (arrondis)

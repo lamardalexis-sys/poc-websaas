@@ -31,7 +31,7 @@ main:
             - { label: Vue d'ensemble, page: dossier-arvel }
             - { label: Balance, page: arvel-balance }
             - { label: Pièces, page: arvel-pieces }
-            - { label: Note de synthèse, page: arvel-note, dot: accent }
+            - { label: Note de synthèse, page: arvel-note, dot: accent, follow: note-synthese }
 
   # ── Section 3 · La note (2/3) et le panneau de revue (1/3) ────
   - section: note

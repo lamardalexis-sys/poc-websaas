@@ -38,6 +38,7 @@ Chaque étage ne réécrit que ce qu'il veut changer ; le reste vient de l'étag
 | Jeton | Valeurs | Devient |
 |---|---|---|
 | `brand` `on_brand` `accent` `success` `danger` `background` `surface` `text` `muted` `border` | `#rrggbb` | `--brand`, `--accent`… |
+| `series1` à `series4` | `#rrggbb` | `--series-1`… : couleurs d'identité des pièces (FEC N, N-1, notes, comptes) et des séries des graphiques (N bleu, N-1 vert d'eau). Toujours avec un libellé, jamais pour du texte |
 | `font` | `system` · `inter` · `source-sans` · `dm-sans` · `serif` | `--font` (+ chargement Google Fonts) |
 | `radius` | `none` · `small` · `medium` · `large` | `--radius`, `--radius-sm` |
 | `density` | `compact` · `normal` · `comfortable` | `--pad`, `--gap` |
@@ -243,18 +244,31 @@ ACTIONS = {"add_row": add_row, "prepare_note": prepare_note}
 
 Une action **longue** utilise `yield` au lieu de `return`. Le serveur envoie chaque événement au navigateur dès qu'il est prêt (streaming, une ligne JSON par événement). Le bloc se met à jour à chaque événement : pièce lue, étape cochée, barre de progression, résultat.
 
-| Événement | Sens |
-|---|---|
-| `{"type": "input", "index": 0, "state": "reading" \| "done"}` | une pièce est en lecture / lue |
-| `{"type": "step", "index": 0, "state": "running" \| "done", "label": "…", "progress": 25}` | une étape commence / se termine |
-| `{"type": "done", "status": "…", "message": "…"}` | terminé |
-| `{"type": "error", "message": "…"}` | échec, affiché dans le bloc |
+| Événement | Sens | Qui l'utilise |
+|---|---|---|
+| `{"type": "step", "index": 4, "total": 9, "label": "…", "progress": 42}` | étape en cours | texte et barre de l'agent, anneau de la sidebar, point de l'onglet |
+| `{"type": "input", "index": 0, "state": "active" \| "done" \| "idle" \| "error"}` | une pièce en lecture, lue… | carte de la pièce et son lien courbe |
+| `{"type": "task", "index": 1, "state": "running" \| "done"}` | une tâche de l'agent | liste des tâches |
+| `{"type": "output", "state": "active" \| "done", "label": "…"}` | le livrable en préparation / prêt | case de la note |
+| `{"type": "done", "status": "…", "message": "…"}` | terminé | tous |
+| `{"type": "error", "message": "…"}` | échec, affiché dans le bloc | tous |
+
+Chaque bloc n'utilise que les événements qui le concernent et ignore les autres.
+
+### L'agent « note de synthèse » : 9 étapes, ≈ 20 s
+
+`prepare_note` suit la spécification de la démo (section 7) : dépôt des pièces, lecture du FEC, pseudonymisation, calcul des indicateurs, recherche des causes, rédaction, questions, recoupement, remise. Chaque étape dit quelle pièce lire, quelle tâche allumer et où en est la progression (4, 10, 22, 34, 42 → 58, 60, 82, 86, 96, 100 %).
+
+Le rythme est réglé par `DEMO_SPEED` dans `actions.py` : `1` = vitesse de la démo, `5` = cinq fois plus vite, `0` = sans pause (production, tests).
 
 Une vérification à faire **avant** de démarrer (pièce manquante, droits…) lève `ActionError` dans la fonction, avant le premier `yield`. La réponse est alors une erreur classique, et rien ne démarre. Le bouton grisé côté page ne suffit pas : l'API peut être appelée à la main.
 
 ### D'autres blocs peuvent suivre l'action
 
-Chaque événement est aussi diffusé à toute la page (`loom:action`). Un bloc qui a `follow: <id>` se met à jour en même temps. Exemple : la carte d'état de la sidebar affiche « Étape 3 · 50 % » pendant que l'agent travaille.
+Chaque événement est aussi diffusé à toute la page (`loom:action`). Un bloc qui a `follow: <id>` se met à jour en même temps :
+
+- la carte d'état de la sidebar (`status_card`) remplit son anneau de progression (« 43 % », « Étape 5 sur 9 »), puis affiche ✓ ;
+- un onglet (`tab_nav`, champ `follow` d'un onglet) fait clignoter son point pendant le travail, puis scintille quand c'est prêt.
 
 ```yaml
 - id: agent
@@ -274,7 +288,7 @@ await runAction(block, payload, (event) => {
 
 `runAction` gère les deux cas. Pour une action courte, il renvoie la réponse. Pour une action longue, il appelle la fonction à chaque événement et renvoie le dernier.
 
-> **POC** : dans `prepare_note`, chaque étape est une pause. Le vrai agent remplace l'intérieur de la boucle (lire le FEC, calculer, appeler le modèle) ; les événements restent les mêmes, donc la page ne change pas. Le résultat n'est pas encore enregistré : après un rechargement, le bloc repart de « Prêt à démarrer ». Il faudra la base de données pour garder l'état.
+> **POC** : dans `prepare_note`, chaque étape est une pause au rythme de la démo. Le vrai agent remplace l'intérieur de la boucle (lire le FEC, calculer, appeler le modèle) ; les événements restent les mêmes, donc la page ne change pas. Le résultat n'est pas encore enregistré : après un rechargement, le bloc repart de « Prêt à démarrer ». Il faudra la base de données pour garder l'état.
 
 ## Assembler une appli client (objectif : 1 h)
 
@@ -374,7 +388,7 @@ Types disponibles : texte (par défaut), `number`, `page`, `list`. Toute prop no
 | **Structure** | | |
 | `topbar` | header | Logo, nom du client, exercice, initiales |
 | `page_title` | main | Titre, sous-titre, fil d'Ariane |
-| `tab_nav` | main | Onglets entre pages ; l'onglet de la page en cours est souligné |
+| `tab_nav` | main | Onglets entre pages ; l'onglet de la page en cours est souligné ; un onglet peut suivre une action (`follow`) |
 | **Chiffres** | | |
 | `stat_tile` | main, 3-4 colonnes | Un chiffre et son libellé |
 | `kpi_card` | main, 4 colonnes | Chiffre clé : évolution colorée (`tone`), icône, source, lien |
@@ -393,8 +407,8 @@ Types disponibles : texte (par défaut), `number`, `page`, `list`. Toute prop no
 | **Actions** | | |
 | `callout` | main | Encart mis en avant avec boutons vers d'autres pages (grisés sans page) |
 | `action_card` | main | Titre, texte, bouton qui lance une action serveur |
-| `agent_flow` | main | Pièces → agent et ses étapes → ce qu'on reçoit ; suit l'action longue en direct |
-| `status_card` | sidebar | État d'un agent ; avec `follow:`, suit une action en direct |
+| `agent_flow` | main | Schéma de l'agent : pièces → liens courbes animés → l'agent → la note. Respiration au repos, courant dans les liens, reflet, pulsation, aperçu qui scintille, tampon ✓, « Relire la note ». Passe à la verticale sous 820 px |
+| `status_card` | sidebar | État d'un agent avec anneau de progression ; avec `follow:`, suit une action en direct |
 | `record_form` | main | Formulaire repliable qui ajoute une ligne à une source |
 
 Les trois graphiques lisent **la même forme de données** : une ligne = `{ label, value, compare }`. Une même source peut donc passer d'un graphique à l'autre en changeant seulement `component:`.

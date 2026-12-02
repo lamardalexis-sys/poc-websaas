@@ -20,6 +20,8 @@ COLORS = {
     "brand": "--brand", "on_brand": "--on-brand", "accent": "--accent", "success": "--success",
     "danger": "--danger", "background": "--background", "surface": "--surface",
     "text": "--text", "muted": "--muted", "border": "--border",
+    # Couleurs de série : identité des pièces et des courbes (N, N-1…)
+    "series1": "--series-1", "series2": "--series-2", "series3": "--series-3", "series4": "--series-4",
 }
 
 # Mots autorisés -> valeurs CSS

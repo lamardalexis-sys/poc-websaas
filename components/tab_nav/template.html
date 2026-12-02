@@ -2,7 +2,7 @@
   {% for item in props["items"] %}
   {%- set dot = item.dot if item.dot in ["accent", "brand", "success"] else None -%}
   <a class="c-tabs__tab {{ 'is-active' if item.page == site.page }}"
-     href="/{{ site.tenant }}/{{ item.page }}"
+     href="/{{ site.tenant }}/{{ item.page }}"{% if item.follow %} data-follow="{{ item.follow }}"{% endif %}
      {% if item.page == site.page %}aria-current="page"{% endif %}>
     {{ item.label }}{% if dot %}<i class="c-tabs__dot c-tabs__dot--{{ dot }}" aria-hidden="true"></i>{% endif %}
   </a>

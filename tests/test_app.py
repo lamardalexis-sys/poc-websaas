@@ -5,6 +5,13 @@ import pytest
 from app import app
 
 
+@pytest.fixture(autouse=True)
+def no_demo_pauses(monkeypatch):
+    """Les tests ne jouent pas le rythme de la démo (≈ 20 s par lancement)."""
+    import actions
+    monkeypatch.setattr(actions, "DEMO_SPEED", 0)
+
+
 @pytest.fixture
 def client():
     return app.test_client()
@@ -24,9 +31,14 @@ def test_dossier_page_has_sidebar_and_agent(client):
     html = client.get("/demo/dossier-arvel").get_data(as_text=True)
     sidebar, main = html.index('class="zone-sidebar"'), html.index('class="zone-main"')
     assert sidebar < html.index("c-status") < main
-    assert 'data-follow="note-synthese"' in html                # la sidebar suit l'agent
+    assert 'data-follow="note-synthese"' in html                # la sidebar et l'onglet suivent l'agent
     assert main < html.index('data-component="agent_flow"')
-    assert html.count("data-step=") == 4 and html.count("data-input=") == 4
+    assert 'data-etat="pret"' in html                           # case qui « respire »
+    assert html.count('class="c-flux__input is-present"') == 4
+    assert html.count('class="c-flux__link "') == 8             # 4 courbes, horizontales et verticales
+    assert "var(--series-1)" in html and "var(--series-4)" in html
+    assert html.count("data-t=") == 4
+    assert 'class="c-flux__review" href="/demo/arvel-note"' in html
     assert 'href="/demo/home"' in html                          # fil d'Ariane
 
 
@@ -74,25 +86,36 @@ def test_root_redirects_to_demo(client):
 
 
 def test_button_runs_yaml_action(client):
-    """Bouton de l'agent : action longue, la réponse arrive en plusieurs événements."""
+    """Bouton de l'agent : action longue en 9 étapes, au rythme de la spec."""
     r = client.post("/api/demo/dossier-arvel/note-synthese")
     assert r.status_code == 200 and "ndjson" in r.headers["Content-Type"]
     events = [json.loads(line) for line in r.get_data(as_text=True).splitlines()]
-    assert [e["type"] for e in events].count("input") == 8      # 4 pièces : lecture puis lu
-    steps_done = [e for e in events if e["type"] == "step" and e["state"] == "done"]
-    assert [e["progress"] for e in steps_done] == [25, 50, 75, 100]
-    assert events[-1]["type"] == "done" and events[-1]["status"] == "Prête à relire"
+    steps = [e for e in events if e["type"] == "step"]
+    assert sorted({e["index"] for e in steps}) == list(range(9)) and steps[0]["total"] == 9
+    progress = [e["progress"] for e in steps]
+    assert progress == sorted(progress) and progress[0] == 4 and progress[-1] == 100
+    # chaque pièce finit lue, chaque tâche finit cochée
+    for k in range(4):
+        assert [e for e in events if e["type"] == "input" and e["index"] == k][-1]["state"] == "done"
+        assert [e for e in events if e["type"] == "task" and e["index"] == k][-1]["state"] == "done"
+    # la note passe en rédaction avant d'être prête
+    out = [e for e in events if e["type"] == "output"]
+    assert out[0]["state"] == "active" and events.index(out[0]) < len(events) - 1
+    assert events[-1] == {"type": "done", "status": "Prête à relire",
+                          "message": events[-1]["message"]}
 
 
 def test_agent_refuses_missing_inputs(tmp_path, monkeypatch):
     m, demo = demo_copy(tmp_path, monkeypatch)
     page = demo / "pages" / "dossier-arvel.yaml"
     page.write_text(page.read_text(encoding="utf-8").replace(
-        "detail: Pour recouper le résultat, kind: pdf }", "detail: Pas encore arrêtés, kind: pdf, state: missing }"),
+        "detail: Pour recouper le résultat, kind: PDF }", "detail: Pas encore arrêtés, kind: PDF, state: missing }"),
         encoding="utf-8")
     c = m.app.test_client()
     html = c.get("/demo/dossier-arvel").get_data(as_text=True)
-    assert "En attente des pièces manquantes" in html and "disabled" in html
+    assert "En attente des pièces manquantes" in html and 'data-etat="attente"' in html
+    assert 'class="c-flux__button"' not in html                                # pas de bouton
+    assert 'class="c-flux__link is-missing"' in html                           # lien rouge en pointillés
     r = c.post("/api/demo/dossier-arvel/note-synthese")          # appel direct à l'API
     assert r.status_code == 400 and "Comptes annuels 2025" in r.get_json()["error"]
 

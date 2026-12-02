@@ -1,63 +1,100 @@
-// Bouton de l'agent : lance l'action longue et met le bloc à jour en direct,
-// sans quitter la page. Chaque événement envoyé par le serveur modifie une
-// partie du bloc (voir actions.py pour la liste des événements).
+// Schéma de l'agent : chaque événement envoyé par le serveur pose une classe,
+// le CSS fait l'animation. On ne redessine jamais le SVG (sinon les pointillés
+// des liens repartiraient de zéro à chaque événement).
+//
+// Événements (voir actions.py) :
+//   {type: "step",   index, total, label, progress}       texte d'état + barre
+//   {type: "input",  index, state: active|done|idle|error} une pièce et son lien
+//   {type: "task",   index, state: running|done}           une tâche de l'agent
+//   {type: "output", state: active|done, label}            la note
+//   {type: "done",   status, message}                      fin
 document.querySelectorAll('[data-component="agent_flow"]').forEach((block) => {
-  const button = block.querySelector(".c-agent__button");
-  const phase = block.querySelector(".c-agent__phase");
-  const bar = block.querySelector(".c-agent__bar span");
-  const message = block.querySelector(".c-agent__message");
-  const status = block.querySelector(".c-agent__status");
-  const inputs = block.querySelectorAll("[data-input]");
-  const steps = block.querySelectorAll("[data-step]");
-  const states = block.querySelectorAll(".c-agent__state");
+  const flux = block.querySelector(".c-flux");
+  const button = block.querySelector(".c-flux__button");
+  if (!button) return; // dossier en attente : pas de lancement possible
+
+  const phase = block.querySelector(".c-flux__phase");
+  const bar = block.querySelector(".c-flux__bar i");
+  const message = block.querySelector(".c-flux__message");
+  const note = block.querySelector(".c-flux__note");
+  const status = block.querySelector(".c-flux__status");
+  const outs = block.querySelectorAll(".c-flux__out");
+  const initialStatus = status.textContent;
+
+  const STATE_TEXT = { active: "Lecture…", done: "Lu ✓", error: "Écart !", idle: "Présent" };
+
+  // Une pièce = sa carte + ses deux liens (horizontal et vertical).
+  function setInput(index, state) {
+    block.querySelectorAll(`[data-k="${index}"]`).forEach((el) => {
+      if (el.classList.contains("is-missing")) return;
+      el.classList.remove("is-active", "is-error");
+      if (state === "active") el.classList.add("is-active");
+      if (state === "done") el.classList.add("is-done");
+      if (state === "error") el.classList.add("is-error");
+      const label = el.querySelector(".c-flux__state");
+      if (label) label.textContent = el.classList.contains("is-done") && state !== "active" && state !== "error"
+        ? STATE_TEXT.done : STATE_TEXT[state] || STATE_TEXT.idle;
+    });
+  }
+
+  function setTask(index, state) {
+    const li = block.querySelector(`.c-flux__tasks [data-t="${index}"]`);
+    if (!li) return;
+    li.classList.remove("is-running", "is-done");
+    li.classList.add(state === "done" ? "is-done" : "is-running");
+  }
+
+  function setOutput(state, label) {
+    outs.forEach((o) => {
+      o.classList.remove("is-active", "is-done");
+      o.classList.add(state === "done" ? "is-done" : "is-active");
+    });
+    note.classList.toggle("is-active", state === "active");
+    note.classList.toggle("is-done", state === "done");
+    if (label) status.textContent = label;
+  }
 
   function reset() {
-    block.classList.remove("is-done");
-    steps.forEach((s) => s.classList.remove("is-running", "is-done"));
-    inputs.forEach((i) => i.classList.remove("is-reading"));
+    block.querySelectorAll(".is-active, .is-done, .is-error, .is-running").forEach((el) => {
+      el.classList.remove("is-active", "is-done", "is-error", "is-running");
+    });
+    block.querySelectorAll(".c-flux__input:not(.is-missing) .c-flux__state").forEach((s) => { s.textContent = STATE_TEXT.idle; });
     bar.style.width = "0";
-    message.className = "c-agent__message";
+    status.textContent = initialStatus;
+    message.className = "c-flux__message";
     message.textContent = "";
   }
 
   function onEvent(event) {
-    if (event.type === "input") {
-      const input = inputs[event.index];
-      if (!input) return;
-      input.classList.toggle("is-reading", event.state === "reading");
-      states[event.index].textContent = event.state === "reading" ? "Lecture…" : "Lu ✓";
-    }
-    if (event.type === "step") {
-      const step = steps[event.index];
-      if (!step) return;
-      step.classList.toggle("is-running", event.state === "running");
-      step.classList.toggle("is-done", event.state === "done");
-      phase.textContent = `Étape ${event.index + 1} sur ${steps.length} · ${event.label}`;
-      bar.style.width = `${event.progress}%`;
-    }
-    if (event.type === "done") {
-      block.classList.add("is-done");
-      phase.textContent = "Terminé";
-      bar.style.width = "100%";
-      status.textContent = event.status;
-      message.textContent = event.message;
+    switch (event.type) {
+      case "step":
+        phase.textContent = `Étape ${event.index + 1} sur ${event.total} · ${event.label}`;
+        bar.style.width = `${event.progress}%`;
+        break;
+      case "input": setInput(event.index, event.state); break;
+      case "task": setTask(event.index, event.state); break;
+      case "output": setOutput(event.state, event.label); break;
+      case "done":
+        flux.dataset.etat = "fini";
+        phase.textContent = "Terminé";
+        bar.style.width = "100%";
+        setOutput("done", event.status);
+        message.textContent = event.message || "";
+        break;
     }
   }
 
   button.addEventListener("click", async () => {
     reset();
-    block.classList.add("is-running");
+    flux.dataset.etat = "cours";
     button.disabled = true;
-    status.textContent = "En préparation";
     try {
       await runAction(block, {}, onEvent);
-      button.textContent = "↻ Relancer l'agent";
     } catch (err) {
+      flux.dataset.etat = "erreur";
+      phase.textContent = "Arrêté";
       message.classList.add("is-error");
       message.textContent = err.message;
-      phase.textContent = "Interrompu";
-    } finally {
-      block.classList.remove("is-running");
       button.disabled = false;
     }
   });
