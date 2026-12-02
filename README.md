@@ -14,7 +14,7 @@ pip install -r requirements.txt
 python run.py
 ```
 
-Puis <http://127.0.0.1:5000> : deux espaces, `demo` et `orvanne`, même composant, rendus différents.
+Puis <http://127.0.0.1:5000> : la racine redirige vers `/demo/` (modifiable avec la variable d'environnement `DEFAULT_TENANT`). Le second espace est sur `/orvanne/` : même composant, rendu différent.
 
 Tests : `pip install pytest && pytest`
 

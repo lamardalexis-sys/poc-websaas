@@ -1,9 +1,11 @@
 """Serveur Flask : YAML -> page HTML + API d'actions."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
-from flask import Flask, abort, jsonify, render_template, request, send_from_directory
+from flask import (Flask, abort, jsonify, redirect, render_template, request,
+                   send_from_directory, url_for)
 from markupsafe import Markup
 
 from .actions import ACTIONS
@@ -41,8 +43,8 @@ def create_app() -> Flask:
 
     @app.get("/")
     def index():
-        tenants = sorted(p.name for p in TENANTS_DIR.iterdir() if (p / "tenant.yaml").exists())
-        return render_template("index.html", tenants=tenants)
+        # La racine envoie sur l'espace par défaut (variable DEFAULT_TENANT, sinon "demo").
+        return redirect(url_for("page_view", tenant=os.environ.get("DEFAULT_TENANT", "demo")))
 
     @app.get("/<tenant>/")
     @app.get("/<tenant>/<page>")

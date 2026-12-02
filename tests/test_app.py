@@ -40,3 +40,9 @@ def test_invalid_prop_is_reported(tmp_path):
     reg = Registry(Path("components"))
     with pytest.raises(ConfigError):
         reg.get("action_card").validate("x", {"title": "t"})
+
+
+def test_root_redirects_to_demo(client):
+    r = client.get("/")
+    assert r.status_code == 302
+    assert r.headers["Location"].endswith("/demo/")
