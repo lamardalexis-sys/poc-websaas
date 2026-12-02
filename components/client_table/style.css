@@ -96,7 +96,7 @@
     padding: 14px 0;
     border-bottom: 1px solid var(--border);
   }
-  .c-table__grid td { display: block; padding: 0; border: 0; }
+  .c-table__grid td { display: block; padding: 0; border: 0; white-space: normal !important; }
   .c-table__grid td:first-child { grid-column: 1 / -1; }
   .c-table__grid td:not(:first-child)::before {
     content: attr(data-label);
