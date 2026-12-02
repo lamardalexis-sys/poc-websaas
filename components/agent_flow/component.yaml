@@ -1,0 +1,22 @@
+# Agent : pièces en entrée → l'agent et ses étapes → ce qu'on reçoit.
+# Le bouton lance une action longue : les pièces passent en « Lu ✓ », les
+# étapes se cochent une à une et le résultat s'affiche, sans changer de page.
+props:
+  title: required
+  subtitle: optional
+  inputs: required list        # les pièces (champs : voir inputs_fields)
+  agent_title: required        # ex. "Agent Note de synthèse"
+  agent_subtitle: optional     # ex. "Il prépare, vous relisez et validez"
+  steps: required list         # les étapes affichées, dans l'ordre
+  button_label: required       # ex. "Préparer la note de synthèse"
+  action: required             # action longue de actions.py, ex. prepare_note
+  output_title: required       # ex. "Note de synthèse 2025"
+  output_status: optional      # badge avant lancement, ex. "À préparer"
+  deliverables: optional list  # ce qu'on reçoit, ex. "Note au format Word"
+
+# Champs des lignes des listes (inputs, steps, deliverables).
+fields:
+  label: required              # texte affiché
+  detail: optional             # pièce : petite ligne dessous, ex. "1 893 lignes"
+  kind: optional               # pièce : fec · txt · pdf · xls (pastille)
+  state: optional              # pièce : present (défaut) · missing

@@ -4,3 +4,4 @@ props:
   title: required    # ex. "Prêt"
   text: optional     # ex. "2 dossiers ont leurs comptes arrêtés"
   state: optional    # waiting | ready | running | done  (défaut : waiting)
+  follow: optional   # id d'un bloc dont la carte suit l'action en direct, ex. agent

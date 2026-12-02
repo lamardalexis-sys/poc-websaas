@@ -40,9 +40,13 @@ sidebar:
           title: Prêt
           text: Dossier Menuiserie Arvel SAS prêt
           state: ready
+          follow: note-synthese   # suit l'agent en direct quand on clique
 
       - id: fiche
         component: info_list
+        style:               # style propre à ce bloc (mêmes jetons que le thème)
+          density: compact
+          radius: large
         props:
           title: Dossier ouvert
           items:
@@ -85,27 +89,32 @@ main:
         component: stat_tile
         props: { value: 487 k€, label: "Capitaux propres · +8,9 %", tone: validated }
 
-  # ── Section 3 · Agent + pièces (2/3 + 1/3) ────────────────────
+  # ── Section 3 · Agent ─────────────────────────────────────────
+  # Le bouton lance l'action prepare_note SANS changer de page : les pièces
+  # passent en « Lu ✓ », les étapes se cochent, la note passe « Prête à relire ».
   - section: agent
-    columns: 3
     blocks:
       - id: note-synthese
-        component: action_card
-        span: 2              # occupe 2 colonnes sur 3
-        style:               # style propre à ce bloc (mêmes jetons que le thème)
-          radius: large
-          density: comfortable
+        component: agent_flow
         props:
-          title: Note de synthèse 2025
-          text: Les 4 pièces sont dans le dossier, l'agent peut préparer la note.
+          title: Préparation de la note de synthèse 2025
+          subtitle: "4 pièces sur 4 dans le dossier : tout est prêt pour l'agent."
+          inputs:
+            - { label: FEC 2025, detail: 1 893 lignes d'écritures, kind: fec }
+            - { label: FEC 2024, detail: "1 750 lignes, pour comparer", kind: fec }
+            - { label: Notes de révision du collaborateur, detail: 5 faits marquants, kind: txt }
+            - { label: Comptes annuels 2025, detail: Pour recouper le résultat, kind: pdf }
+          agent_title: Agent Note de synthèse
+          agent_subtitle: Il prépare, vous relisez et validez
+          steps:
+            - { label: Calcule les écarts 2025 / 2024 }
+            - { label: Cherche leur cause dans les écritures }
+            - { label: Rédige la note }
+            - { label: Recoupe chaque chiffre avec la comptabilité }
           button_label: Préparer la note de synthèse
           action: prepare_note
-      - id: pieces
-        component: info_list
-        props:
-          title: Pièces utilisées par l'agent
-          items:
-            - { label: FEC 2025, value: "1 893 lignes · prêt" }
-            - { label: FEC 2024, value: "1 750 lignes · prêt" }
-            - { label: Notes du collaborateur, value: "5 faits marquants · prêt" }
-            - { label: Comptes annuels 2025, value: "PDF · prêt" }
+          output_title: Note de synthèse 2025
+          deliverables:
+            - { label: Note au format Word }
+            - { label: Tableau des écarts (Excel) }
+            - { label: Questions pour le rendez-vous client }

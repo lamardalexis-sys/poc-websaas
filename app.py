@@ -3,12 +3,14 @@
 URL /<client>/<page>  ->  tenants/<client>/tenant.yaml
                           tenants/<client>/pages/<page>.yaml
 """
+import inspect
+import json
 import os
 import re
 from pathlib import Path
 
 import yaml
-from flask import Flask, abort, jsonify, redirect, render_template, request, send_from_directory
+from flask import Flask, Response, abort, jsonify, redirect, render_template, request, send_from_directory
 from markupsafe import Markup
 
 from actions import ACTIONS, ActionError
@@ -75,6 +77,10 @@ def load_page(tenant: str, page: str) -> dict:
             check_section(section, zone, seen, data)
 
     blocks = [b for z in ZONES for s in zones[z] for b in s["blocks"]]
+    for b in blocks:  # `follow` doit viser un bloc de la même page
+        target = b["props"].get("follow")
+        if target is not None and target not in seen:
+            raise ConfigError(f"Bloc '{b['id']}' : follow vise '{target}', qui n'est pas sur la page")
     return {"tenant": tenant, "page": page, "name": client.get("name", tenant), "logo": logo,
             "theme_css": Markup(css_vars(theme)),  # valeurs filtrées par theme.py (liste fermée, #hex)
             "font_url": font_url(theme),
@@ -241,10 +247,25 @@ def run_action(tenant, page, block_id):
            "data": DataContext(TENANTS / tenant, read_yaml(TENANTS / tenant / "tenant.yaml").get("sources")),
            "validate": validate}
     try:
-        return jsonify(action(ctx))
+        result = action(ctx)
     except (ActionError, ConfigError, DataError) as err:
         # Message lisible pour l'utilisateur ; on retire le préfixe technique.
         return jsonify(error=str(err).replace("Nouvelle ligne : ", "")), 400
+
+    if not inspect.isgenerator(result):
+        return jsonify(result)  # action courte : une seule réponse
+
+    # Action longue (elle utilise `yield`) : chaque étape part vers le navigateur
+    # dès qu'elle est prête, une ligne JSON par événement. On reste sur la page.
+    def stream():
+        try:
+            for event in result:
+                yield json.dumps(event, ensure_ascii=False) + "\n"
+        except (ActionError, ConfigError, DataError) as err:
+            yield json.dumps({"type": "error", "message": str(err)}, ensure_ascii=False) + "\n"
+
+    return Response(stream(), mimetype="application/x-ndjson",
+                    headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 if __name__ == "__main__":

@@ -1,0 +1,68 @@
+{%- set missing = props.inputs | selectattr("state", "equalto", "missing") | list -%}
+<section class="c-agent" data-component="agent_flow" data-block-id="{{ block.id }}">
+  <header class="c-agent__head">
+    <div>
+      <h2>{{ props.title }}</h2>
+      {% if props.subtitle %}<p>{{ props.subtitle }}</p>{% endif %}
+    </div>
+    <span class="c-agent__legend"><i class="is-ok"></i> Présent <i class="is-missing"></i> Manquant</span>
+  </header>
+
+  <div class="c-agent__flow">
+    {# 1. Les pièces #}
+    <div class="c-agent__col">
+      <small class="c-agent__label">Les {{ props.inputs | length }} pièces du dossier</small>
+      {% for input in props.inputs %}
+      {%- set kind = input.kind if input.kind in ["fec", "txt", "pdf", "xls"] else "doc" -%}
+      <div class="c-agent__input {{ 'is-missing' if input.state == 'missing' }}" data-input="{{ loop.index0 }}">
+        <span class="c-agent__kind c-agent__kind--{{ kind }}">{{ kind | upper }}</span>
+        <div>
+          <strong>{{ input.label }}</strong>
+          {% if input.detail %}<small>{{ input.detail }}</small>{% endif %}
+        </div>
+        <em class="c-agent__state">{{ "Manquant" if input.state == "missing" else "Présent" }}</em>
+      </div>
+      {% endfor %}
+    </div>
+
+    {# 2. L'agent #}
+    <div class="c-agent__col c-agent__col--center">
+      <small class="c-agent__label">L'agent</small>
+      <div class="c-agent__card {{ 'is-waiting' if missing }}">
+        <div class="c-agent__card-head">
+          <span class="c-agent__icon" aria-hidden="true">✦</span>
+          <div>
+            <strong>{{ props.agent_title }}</strong>
+            {% if props.agent_subtitle %}<small>{{ props.agent_subtitle }}</small>{% endif %}
+          </div>
+        </div>
+        <div class="c-agent__card-body">
+          <p class="c-agent__phase">{{ "En attente des pièces manquantes" if missing else "Prêt à démarrer" }}</p>
+          <div class="c-agent__bar"><span></span></div>
+          <ol class="c-agent__steps">
+            {% for step in props.steps %}<li data-step="{{ loop.index0 }}">{{ step.label }}</li>{% endfor %}
+          </ol>
+          <button type="button" class="c-agent__button" {{ "disabled" if missing }}>
+            ▸ {{ props.button_label }}
+          </button>
+          <p class="c-agent__message" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+
+    {# 3. Ce que l'on reçoit #}
+    <div class="c-agent__col">
+      <small class="c-agent__label">Ce que vous recevez</small>
+      <div class="c-agent__output">
+        <strong class="c-agent__output-title">▤ {{ props.output_title }}</strong>
+        <div class="c-agent__sheet" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <span class="c-agent__status">{{ props.output_status or ("Pas encore préparée" if missing else "À préparer") }}</span>
+        {% if props.deliverables %}
+        <ul class="c-agent__deliverables">
+          {% for d in props.deliverables %}<li>{{ d.label }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>

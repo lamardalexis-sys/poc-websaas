@@ -1,9 +1,9 @@
 {%- set state = props.state if props.state in ["waiting", "ready", "running", "done"] else "waiting" -%}
-<div class="c-status c-status--{{ state }}" data-component="status_card" data-block-id="{{ block.id }}">
+<div class="c-status c-status--{{ state }}" data-component="status_card" data-block-id="{{ block.id }}"{% if props.follow %} data-follow="{{ props.follow }}"{% endif %}>
   <span class="c-status__dot" aria-hidden="true"></span>
   <div>
     {% if props.label %}<small>{{ props.label }}</small>{% endif %}
-    <strong>{{ props.title }}</strong>
-    {% if props.text %}<p>{{ props.text }}</p>{% endif %}
+    <strong class="c-status__title">{{ props.title }}</strong>
+    <p class="c-status__text">{{ props.text or "" }}</p>
   </div>
 </div>

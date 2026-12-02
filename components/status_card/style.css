@@ -10,6 +10,7 @@
 .c-status small { display: block; font-size: .72rem; color: var(--muted); }
 .c-status strong { display: block; line-height: 1.3; }
 .c-status p { margin: 0; font-size: .8rem; color: var(--muted); }
+.c-status p:empty { display: none; }
 
 .c-status__dot {
   flex: none;
@@ -32,3 +33,7 @@
 .c-status--done    { border-color: var(--brand); }
 .c-status--done    .c-status__dot { border-color: var(--brand); }
 .c-status--done    .c-status__dot::after { background: var(--brand); }
+
+.c-status--running { border-color: var(--brand); }
+.c-status--running .c-status__dot { animation: c-status-spin .8s linear infinite; }
+@keyframes c-status-spin { to { transform: rotate(360deg); } }

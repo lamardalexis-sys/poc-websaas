@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from app import app
@@ -18,11 +20,13 @@ def test_home_matches_capture(client):
     assert "--brand: #0f5c45" in html and "Cabinet Démo" in html
 
 
-def test_dossier_page_has_sidebar_and_split(client):
+def test_dossier_page_has_sidebar_and_agent(client):
     html = client.get("/demo/dossier-arvel").get_data(as_text=True)
     sidebar, main = html.index('class="zone-sidebar"'), html.index('class="zone-main"')
     assert sidebar < html.index("c-status") < main
-    assert 'class="section cols-3"' in html and 'class="cell span-2"' in html
+    assert 'data-follow="note-synthese"' in html                # la sidebar suit l'agent
+    assert main < html.index('data-component="agent_flow"')
+    assert html.count("data-step=") == 4 and html.count("data-input=") == 4
     assert 'href="/demo/home"' in html                          # fil d'Ariane
 
 
@@ -70,8 +74,36 @@ def test_root_redirects_to_demo(client):
 
 
 def test_button_runs_yaml_action(client):
+    """Bouton de l'agent : action longue, la réponse arrive en plusieurs événements."""
     r = client.post("/api/demo/dossier-arvel/note-synthese")
-    assert "Cabinet Démo" in r.get_json()["message"]
+    assert r.status_code == 200 and "ndjson" in r.headers["Content-Type"]
+    events = [json.loads(line) for line in r.get_data(as_text=True).splitlines()]
+    assert [e["type"] for e in events].count("input") == 8      # 4 pièces : lecture puis lu
+    steps_done = [e for e in events if e["type"] == "step" and e["state"] == "done"]
+    assert [e["progress"] for e in steps_done] == [25, 50, 75, 100]
+    assert events[-1]["type"] == "done" and events[-1]["status"] == "Prête à relire"
+
+
+def test_agent_refuses_missing_inputs(tmp_path, monkeypatch):
+    m, demo = demo_copy(tmp_path, monkeypatch)
+    page = demo / "pages" / "dossier-arvel.yaml"
+    page.write_text(page.read_text(encoding="utf-8").replace(
+        "detail: Pour recouper le résultat, kind: pdf }", "detail: Pas encore arrêtés, kind: pdf, state: missing }"),
+        encoding="utf-8")
+    c = m.app.test_client()
+    html = c.get("/demo/dossier-arvel").get_data(as_text=True)
+    assert "En attente des pièces manquantes" in html and "disabled" in html
+    r = c.post("/api/demo/dossier-arvel/note-synthese")          # appel direct à l'API
+    assert r.status_code == 400 and "Comptes annuels 2025" in r.get_json()["error"]
+
+
+def test_follow_must_target_a_block(tmp_path, monkeypatch):
+    m, demo = demo_copy(tmp_path, monkeypatch)
+    page = demo / "pages" / "dossier-arvel.yaml"
+    page.write_text(page.read_text(encoding="utf-8").replace("follow: note-synthese", "follow: inconnu"),
+                    encoding="utf-8")
+    with pytest.raises(m.ConfigError):
+        m.load_page("demo", "dossier-arvel")
 
 
 def test_static_files_served(client):
@@ -262,7 +294,7 @@ def test_theme_layers(client):
     assert '--font: "Source Sans 3"' in html                # étage 2 : tenant.yaml (font: source-sans)
     assert "fonts.googleapis.com/css2?family=Source+Sans+3" in html
     page = client.get("/demo/dossier-arvel").get_data(as_text=True)
-    assert 'style="--radius: 20px; --radius-sm: 12px; --pad: 28px; --gap: 22px;"' in page   # étage 3 : bloc
+    assert 'style="--pad: 14px; --gap: 12px; --radius: 20px; --radius-sm: 12px;"' in page   # étage 3 : bloc
 
 
 def test_client_theme_overrides_app(tmp_path, monkeypatch):
@@ -292,8 +324,8 @@ def test_block_style_errors(tmp_path, monkeypatch):
     m, demo = demo_copy(tmp_path, monkeypatch)
     page = demo / "pages" / "dossier-arvel.yaml"
     original = page.read_text(encoding="utf-8")
-    for bad in ("radius: énorme", "font: inter", "brand: blue"):
-        page.write_text(original.replace("radius: large", bad), encoding="utf-8")
+    for bad in ("density: énorme", "font: inter", "brand: blue"):
+        page.write_text(original.replace("density: compact", bad), encoding="utf-8")
         with pytest.raises(m.ConfigError):
             m.load_page("demo", "dossier-arvel")
 

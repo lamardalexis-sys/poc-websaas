@@ -33,7 +33,7 @@ components/           ← les types de blocs, un dossier chacun
     script.js           comportement du bouton
 
 app.py                ← tout le moteur (~200 lignes)
-actions.py            ← ce que font les boutons et formulaires (prepare_note, add_row)
+actions.py            ← ce que font les boutons : courts (return) ou longs en direct (yield)
 providers.py          ← d'où viennent les données (fichier, plus tard Sheets, API…)
 theme.py              ← vérifie les jetons de style et les transforme en CSS
 templates/page.html   ← squelette commun : zones et sections
@@ -70,6 +70,8 @@ Les données sont séparées des pages : une **source** est déclarée dans `ten
   data:
     value: { from: dossiers, count: { status: ready } }
 ```
+
+Un **bouton** fait l'une de deux choses : `page:` emmène sur une autre page, `action:` lance une fonction de `actions.py` **sans quitter la page**. Une action longue (l'agent « Préparer la note de synthèse ») envoie sa progression en direct : pièces lues, étapes cochées, note « Prête à relire », et la carte de la sidebar suit.
 
 Le **style** se règle sur 3 étages, avec les mêmes jetons (couleurs, police, arrondis, espacements) : `theme.yaml` pour toute l'app, `tenant.yaml → theme:` (et `logo:`) pour un client, `style:` pour un bloc précis. Les blocs n'utilisent que ces jetons.
 

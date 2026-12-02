@@ -196,6 +196,71 @@ Un provider fournit une fonction `read(dossier_du_client, config) -> liste de li
 
 Disponible : `json` (lecture et ajout, en local seulement pour l'ajout). Pistes : Google Sheets, API REST du client, base SQL. Un provider qui appelle le réseau devra n'appeler que des adresses déclarées dans `tenant.yaml`, jamais une adresse construite depuis une donnée.
 
+## Les boutons : aller ou agir
+
+Un bouton fait **l'une de deux choses**, et le YAML dit laquelle :
+
+| Dans le YAML | Ce qui se passe | Exemple |
+|---|---|---|
+| `page: dossier-arvel` | **Aller** sur une autre page du client (un lien) | « Ouvrir › », boutons de l'encart |
+| `action: prepare_note` | **Agir** : lance une fonction de `actions.py`, **on reste sur la page** | « Préparer la note de synthèse » |
+
+Pour `action:`, c'est toujours le serveur qui décide quoi lancer, d'après le YAML du bloc. Le navigateur envoie seulement « on a cliqué sur le bloc `note-synthese` ».
+
+### Action courte ou action longue
+
+```python
+# actions.py
+
+def add_row(ctx):                       # courte : une réponse
+    ...
+    return {"message": "« Cave des Aravis » ajouté.", "reload": True}
+
+def prepare_note(ctx):                  # longue : plusieurs événements
+    yield {"type": "step", "index": 0, "state": "running", "label": "Calcule les écarts", "progress": 0}
+    ...                                 # le vrai travail
+    yield {"type": "step", "index": 0, "state": "done", "label": "Calcule les écarts", "progress": 25}
+    ...
+    yield {"type": "done", "status": "Prête à relire", "message": "…"}
+
+ACTIONS = {"add_row": add_row, "prepare_note": prepare_note}
+```
+
+Une action **longue** utilise `yield` au lieu de `return`. Le serveur envoie chaque événement au navigateur dès qu'il est prêt (streaming, une ligne JSON par événement). Le bloc se met à jour à chaque événement : pièce lue, étape cochée, barre de progression, résultat.
+
+| Événement | Sens |
+|---|---|
+| `{"type": "input", "index": 0, "state": "reading" \| "done"}` | une pièce est en lecture / lue |
+| `{"type": "step", "index": 0, "state": "running" \| "done", "label": "…", "progress": 25}` | une étape commence / se termine |
+| `{"type": "done", "status": "…", "message": "…"}` | terminé |
+| `{"type": "error", "message": "…"}` | échec, affiché dans le bloc |
+
+Une vérification à faire **avant** de démarrer (pièce manquante, droits…) lève `ActionError` dans la fonction, avant le premier `yield`. La réponse est alors une erreur classique, et rien ne démarre. Le bouton grisé côté page ne suffit pas : l'API peut être appelée à la main.
+
+### D'autres blocs peuvent suivre l'action
+
+Chaque événement est aussi diffusé à toute la page (`loom:action`). Un bloc qui a `follow: <id>` se met à jour en même temps. Exemple : la carte d'état de la sidebar affiche « Étape 3 · 50 % » pendant que l'agent travaille.
+
+```yaml
+- id: agent
+  component: status_card
+  props: { label: Agent Note de synthèse, title: Prêt, follow: note-synthese }
+```
+
+`follow` doit viser un bloc de la même page, sinon la page affiche une erreur.
+
+### Côté JavaScript d'un bloc
+
+```js
+await runAction(block, payload, (event) => {
+  // appelé à chaque événement : mettre à jour le bloc
+});
+```
+
+`runAction` gère les deux cas. Pour une action courte, il renvoie la réponse. Pour une action longue, il appelle la fonction à chaque événement et renvoie le dernier.
+
+> **POC** : dans `prepare_note`, chaque étape est une pause. Le vrai agent remplace l'intérieur de la boucle (lire le FEC, calculer, appeler le modèle) ; les événements restent les mêmes, donc la page ne change pas. Le résultat n'est pas encore enregistré : après un rechargement, le bloc repart de « Prêt à démarrer ». Il faudra la base de données pour garder l'état.
+
 ## Assembler une appli client (objectif : 1 h)
 
 1. Copier `tenants/demo/` vers `tenants/<client>/`.
@@ -292,11 +357,12 @@ Types disponibles : texte (par défaut), `number`, `page`, `list`. Toute prop no
 | Bloc | Zone habituelle | Contenu |
 |---|---|---|
 | `topbar` | header | Logo, nom du client, exercice, initiales |
-| `status_card` | sidebar | État d'un agent |
+| `status_card` | sidebar | État d'un agent ; avec `follow:`, suit une action en direct |
 | `info_list` | sidebar, main | Liste libellé / valeur |
 | `page_title` | main | Titre, sous-titre, fil d'Ariane |
 | `stat_tile` | main, 3-4 colonnes | Un chiffre et son libellé |
 | `callout` | main | Encart mis en avant avec boutons vers d'autres pages (grisés sans page) |
 | `action_card` | main | Titre, texte, bouton qui lance une action serveur |
+| `agent_flow` | main | Pièces → agent et ses étapes → ce qu'on reçoit ; suit l'action longue en direct |
 | `client_table` | main | Tableau des dossiers avec recherche |
 | `record_form` | main | Formulaire repliable qui ajoute une ligne à une source |
