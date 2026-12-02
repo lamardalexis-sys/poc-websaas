@@ -107,4 +107,5 @@
   }
   .c-table__grid tr.is-highlight td:first-child { box-shadow: none; }
   .c-table__bar { width: 100%; }
+  .c-table__badge { white-space: normal; }
 }
