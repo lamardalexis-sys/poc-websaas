@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 16px;
+  padding: calc(var(--pad) - 6px) calc(var(--pad) - 4px);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);

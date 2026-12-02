@@ -2,12 +2,25 @@
 
 name: Cabinet Démo
 
-# Identité visuelle (format #rrggbb)
+# Logo (facultatif) : un fichier png, jpg ou webp dans tenants/demo/assets/.
+# Sans logo, la barre du haut affiche les initiales du client.
+# logo: logo.png
+
+# ── Style du client ───────────────────────────────────────────────
+# Surcharge le style de l'app (theme.yaml, à la racine du projet).
+# Seuls les jetons écrits ici changent ; les autres gardent la valeur
+# de l'app. Jetons possibles :
+#   couleurs  brand on_brand accent success danger
+#             background surface text muted border     (#rrggbb)
+#   police    font     system · inter · source-sans · dm-sans · serif
+#   arrondis  radius   none · small · medium · large
+#   espaces   density  compact · normal · comfortable
 theme:
   brand: "#0f5c45"
   on_brand: "#ffffff"
+  font: source-sans
 
-# Sources de données : déclarées une fois ici, lues par les blocs avec `data:`.
+# ── Sources de données : déclarées une fois ici, lues par les blocs avec `data:`.
 # Les fichiers sont dans tenants/demo/data/.
 sources:
   dossiers:

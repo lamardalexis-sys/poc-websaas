@@ -92,6 +92,9 @@ main:
       - id: note-synthese
         component: action_card
         span: 2              # occupe 2 colonnes sur 3
+        style:               # style propre à ce bloc (mêmes jetons que le thème)
+          radius: large
+          density: comfortable
         props:
           title: Note de synthèse 2025
           text: Les 4 pièces sont dans le dossier, l'agent peut préparer la note.

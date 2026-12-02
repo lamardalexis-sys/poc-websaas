@@ -13,6 +13,7 @@ from markupsafe import Markup
 
 from actions import ACTIONS, ActionError
 from providers import DataContext, DataError
+from theme import ThemeError, check_theme, css_vars, font_url
 
 ROOT = Path(__file__).parent
 TENANTS = ROOT / "tenants"
@@ -20,7 +21,7 @@ COMPONENTS = ROOT / "components"
 
 # Sécurité : ce qui vient de l'URL ou du YAML doit avoir une forme connue.
 SAFE_NAME = re.compile(r"^[a-z0-9_-]+$")    # pas de "../" vers d'autres dossiers
-HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")  # les couleurs finissent dans du CSS
+SAFE_IMAGE = re.compile(r"^[a-z0-9_-]+\.(png|jpg|jpeg|webp)$")  # logo : pas de SVG (peut contenir du script)
 
 # Les 3 zones d'une page, dans l'ordre :  ┌──────── header ────────┐
 #                                         ├ sidebar ┬──── main ────┤
@@ -47,10 +48,17 @@ def load_page(tenant: str, page: str) -> dict:
     client = read_yaml(TENANTS / tenant / "tenant.yaml")
     content = read_yaml(TENANTS / tenant / "pages" / f"{page}.yaml")
 
-    theme = client.get("theme", {})
-    for key, color in theme.items():
-        if not HEX_COLOR.match(str(color)):
-            raise ConfigError(f"{tenant} : la couleur '{key}' doit être au format #rrggbb")
+    # Style : app (theme.yaml) puis client (tenant.yaml) ; le bloc surcharge ensuite.
+    try:
+        theme = {**check_theme(read_yaml(ROOT / "theme.yaml"), "theme.yaml"),
+                 **check_theme(client.get("theme"), f"{tenant}/tenant.yaml")}
+    except ThemeError as err:
+        raise ConfigError(str(err)) from None
+
+    logo = client.get("logo")
+    if logo is not None and not (isinstance(logo, str) and SAFE_IMAGE.match(logo)
+                                 and (TENANTS / tenant / "assets" / logo).exists()):
+        raise ConfigError(f"{tenant}/tenant.yaml : logo '{logo}' introuvable dans assets/ (png, jpg ou webp)")
 
     unknown = set(content) - {"title", *ZONES}
     if unknown:
@@ -67,8 +75,10 @@ def load_page(tenant: str, page: str) -> dict:
             check_section(section, zone, seen, data)
 
     blocks = [b for z in ZONES for s in zones[z] for b in s["blocks"]]
-    return {"tenant": tenant, "page": page, "name": client.get("name", tenant),
-            "theme": theme, "title": content.get("title", ""), "zones": zones, "blocks": blocks}
+    return {"tenant": tenant, "page": page, "name": client.get("name", tenant), "logo": logo,
+            "theme_css": Markup(css_vars(theme)),  # valeurs filtrées par theme.py (liste fermée, #hex)
+            "font_url": font_url(theme),
+            "title": content.get("title", ""), "zones": zones, "blocks": blocks}
 
 
 def check_section(section: dict, zone: str, seen: set, data: DataContext) -> None:
@@ -91,9 +101,13 @@ def check_section(section: dict, zone: str, seen: set, data: DataContext) -> Non
         if not block_id or block_id in seen:
             raise ConfigError(f"{where} : chaque bloc doit avoir un id unique ('{block_id}')")
         seen.add(block_id)
-        unknown = set(block) - {"id", "component", "props", "span", "data"}
+        unknown = set(block) - {"id", "component", "props", "span", "data", "style"}
         if unknown:
             raise ConfigError(f"Bloc '{block_id}' : clé inconnue {sorted(unknown)}")
+        try:  # style propre à ce bloc : mêmes jetons que le thème, sans la police
+            block["style_css"] = css_vars(check_theme(block.get("style"), f"Bloc '{block_id}', style", allow_font=False))
+        except ThemeError as err:
+            raise ConfigError(str(err)) from None
         fill_from_data(block, data)
         span = block.setdefault("span", 1)  # nombre de colonnes occupées
         if not isinstance(span, int) or not 1 <= span <= columns:
@@ -184,7 +198,8 @@ def show_page(tenant, page="home"):
     # Composants présents sur la page : on ne charge que leur CSS/JS, s'ils existent.
     used = [{"name": n, "css": (COMPONENTS / n / "style.css").exists(), "js": (COMPONENTS / n / "script.js").exists()}
             for n in dict.fromkeys(b["component"] for b in data["blocks"])]
-    site = {"name": data["name"], "tenant": tenant}
+    site = {"name": data["name"], "tenant": tenant,
+            "logo": f"/assets/{tenant}/{data['logo']}" if data["logo"] else None}
     for sections in data["zones"].values():
         for section in sections:
             for block in section["blocks"]:
@@ -198,6 +213,14 @@ def component_file(name, file):
     if file not in ("style.css", "script.js") or not SAFE_NAME.match(name):
         abort(404)
     return send_from_directory(COMPONENTS / name, file)
+
+
+@app.get("/assets/<tenant>/<file>")
+def tenant_asset(tenant, file):
+    # Images du client (logo…) : nom simple, format image, jamais de SVG.
+    if not (SAFE_NAME.match(tenant) and SAFE_IMAGE.match(file)):
+        abort(404)
+    return send_from_directory(TENANTS / tenant / "assets", file)
 
 
 @app.post("/api/<tenant>/<page>/<block_id>")

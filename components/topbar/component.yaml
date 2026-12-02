@@ -1,4 +1,5 @@
-# Barre du haut : logo + nom du client (repris de tenant.yaml), exercice, utilisateur.
+# Barre du haut : logo + nom du client (repris de tenant.yaml : logo, name),
+# exercice, utilisateur. Sans logo, affiche les initiales du client.
 props:
   subtitle: optional    # sous le nom, ex. "Production comptable"
   year: optional        # exercice affiché, ex. "2025"

@@ -252,3 +252,74 @@ def test_read_only_disk_gives_clear_message(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "write_text", refuse)
     r = post_form(m, {"name": "Z", "manager": "Julie Perrot", "stage": "Saisie en cours", "status": "waiting"})
     assert r.status_code == 400 and "base de données" in r.get_json()["error"]
+
+
+# --- Style : app → client → bloc (theme.py) ------------------------------
+
+def test_theme_layers(client):
+    html = client.get("/demo/").get_data(as_text=True)
+    assert "--accent: #a16207;" in html                     # étage 1 : theme.yaml
+    assert '--font: "Source Sans 3"' in html                # étage 2 : tenant.yaml (font: source-sans)
+    assert "fonts.googleapis.com/css2?family=Source+Sans+3" in html
+    page = client.get("/demo/dossier-arvel").get_data(as_text=True)
+    assert 'style="--radius: 20px; --radius-sm: 12px; --pad: 28px; --gap: 22px;"' in page   # étage 3 : bloc
+
+
+def test_client_theme_overrides_app(tmp_path, monkeypatch):
+    m, demo = demo_copy(tmp_path, monkeypatch)
+    t = demo / "tenant.yaml"
+    t.write_text(t.read_text(encoding="utf-8").replace('brand: "#0f5c45"', 'brand: "#1e3a8a"\n  radius: none'),
+                 encoding="utf-8")
+    html = m.app.test_client().get("/demo/").get_data(as_text=True)
+    assert "--brand: #1e3a8a;" in html and "--brand: #0f5c45;" not in html
+    assert "--radius: 0px;" in html and "--accent: #a16207;" in html   # le reste vient de l'app
+
+
+def test_theme_values_are_closed_lists():
+    from theme import ThemeError, check_theme
+    for bad in ({"brand": "red"},                                  # pas un #hex
+                {"brand": "#000000; } body { display: none"},       # injection CSS
+                {"radius": "15px"},                                 # pas dans la liste
+                {"shadow": "large"},                                # jeton inconnu
+                "brand: #000"):                                     # pas un dict
+        with pytest.raises(ThemeError):
+            check_theme(bad, "test")
+    with pytest.raises(ThemeError):
+        check_theme({"font": "inter"}, "bloc", allow_font=False)    # pas de police par bloc
+
+
+def test_block_style_errors(tmp_path, monkeypatch):
+    m, demo = demo_copy(tmp_path, monkeypatch)
+    page = demo / "pages" / "dossier-arvel.yaml"
+    original = page.read_text(encoding="utf-8")
+    for bad in ("radius: énorme", "font: inter", "brand: blue"):
+        page.write_text(original.replace("radius: large", bad), encoding="utf-8")
+        with pytest.raises(m.ConfigError):
+            m.load_page("demo", "dossier-arvel")
+
+
+def test_logo(tmp_path, monkeypatch):
+    m, demo = demo_copy(tmp_path, monkeypatch)
+    (demo / "assets").mkdir()
+    (demo / "assets" / "logo.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    (demo / "assets" / "logo.svg").write_text("<svg onload='alert(1)'/>")
+    t = demo / "tenant.yaml"
+    base = t.read_text(encoding="utf-8")
+    t.write_text(base.replace("# logo: logo.png", "logo: logo.png"), encoding="utf-8")
+    c = m.app.test_client()
+    assert 'src="/assets/demo/logo.png"' in c.get("/demo/").get_data(as_text=True)
+    assert c.get("/assets/demo/logo.png").status_code == 200
+    assert c.get("/assets/demo/logo.svg").status_code == 404         # SVG jamais servi
+    assert c.get("/assets/demo/..%2Ftenant.yaml").status_code == 404
+    for bad in ("logo.svg", "absent.png", "../tenant.yaml"):
+        t.write_text(base.replace("# logo: logo.png", f"logo: {bad}"), encoding="utf-8")
+        with pytest.raises(m.ConfigError):
+            m.load_page("demo", "home")
+
+
+def test_components_use_tokens_only():
+    """Règle du guide : pas de couleur en dur dans le CSS d'un bloc."""
+    import pathlib
+    for css in pathlib.Path("components").glob("*/style.css"):
+        hard = re.findall(r"#[0-9a-fA-F]{3,6}\b", css.read_text(encoding="utf-8"))
+        assert not hard, f"{css} : couleurs en dur {hard}, utiliser les jetons (var(--…))"

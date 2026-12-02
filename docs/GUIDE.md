@@ -25,6 +25,60 @@ Tout ce qu'on dessine dans une appli métier se ramène à « une rangée de N c
 
 Le responsive est automatique : 4 et 3 colonnes passent à 2 sur tablette, tout passe à 1 sur mobile, et la sidebar passe au-dessus du contenu.
 
+## Le style : 3 étages, un seul vocabulaire
+
+```
+theme.yaml                   style de l'app        toutes les valeurs par défaut
+  └ tenant.yaml → theme:     style du client       ses couleurs, sa police, son logo
+      └ bloc → style:        style d'un bloc       un bloc précis sur une page
+```
+
+Chaque étage ne réécrit que ce qu'il veut changer ; le reste vient de l'étage du dessus. Les trois utilisent **les mêmes jetons** :
+
+| Jeton | Valeurs | Devient |
+|---|---|---|
+| `brand` `on_brand` `accent` `success` `danger` `background` `surface` `text` `muted` `border` | `#rrggbb` | `--brand`, `--accent`… |
+| `font` | `system` · `inter` · `source-sans` · `dm-sans` · `serif` | `--font` (+ chargement Google Fonts) |
+| `radius` | `none` · `small` · `medium` · `large` | `--radius`, `--radius-sm` |
+| `density` | `compact` · `normal` · `comfortable` | `--pad`, `--gap` |
+
+`font` n'existe qu'aux étages app et client : une page n'a qu'une police.
+
+### Style client
+
+```yaml
+# tenants/<client>/tenant.yaml
+logo: logo.png            # dans tenants/<client>/assets/ (png, jpg, webp)
+theme:
+  brand: "#1e3a8a"
+  accent: "#c2410c"
+  font: inter
+  radius: large
+```
+
+Sans logo, la barre du haut affiche les initiales du client. Le SVG est refusé : un SVG peut contenir du script.
+
+### Style d'un bloc
+
+```yaml
+- id: note-synthese
+  component: action_card
+  style:
+    radius: large
+    density: comfortable
+  props: …
+```
+
+Le style d'un bloc ne touche que lui (variables CSS posées sur sa case).
+
+### Teintes dérivées
+
+Les fonds clairs (`--brand-soft`, `--accent-soft`, `--success-soft`, `--danger-soft`) et la bordure `--brand-line` sont **calculés** depuis les couleurs (`color-mix`) dans `base.css`. Un client qui change `brand` change aussi le fond de l'encart, sans rien écrire de plus.
+
+### Sécurité
+
+Les valeurs finissent dans du CSS, donc `theme.py` n'accepte que des couleurs `#rrggbb` ou des mots d'une liste fermée. Un jeton inconnu ou une valeur hors liste affichent une erreur qui indique l'étage et le jeton en cause.
+
 ## Les données : séparées des pages
 
 Une page dit **quoi afficher et où**. Les données viennent d'une **source**, déclarée une fois par client.
@@ -145,7 +199,7 @@ Disponible : `json` (lecture et ajout, en local seulement pour l'ajout). Pistes 
 ## Assembler une appli client (objectif : 1 h)
 
 1. Copier `tenants/demo/` vers `tenants/<client>/`.
-2. Dans `tenant.yaml` : nom, couleurs (`#rrggbb`) et sources de données.
+2. Dans `tenant.yaml` : nom, logo, style (`theme:`) et sources de données.
 3. Déposer les données du client dans `data/` (ou brancher un autre provider).
 4. Pour chaque écran : un fichier `pages/<nom>.yaml`. L'URL est `/<client>/<nom>`, et `home.yaml` est l'accueil.
 5. Dans chaque page : choisir les zones, découper en sections, poser les blocs du catalogue.
@@ -213,7 +267,7 @@ Types disponibles : texte (par défaut), `number`, `page`, `list`. Toute prop no
 ### Les règles, pour que les 50 blocs s'assemblent
 
 1. **Un bloc remplit sa case.** Jamais de `width` ni de `max-width` sur le bloc : c'est la section qui décide de la largeur.
-2. **Uniquement les variables du thème** pour les couleurs principales : `var(--brand)`, `var(--on-brand)`, `var(--surface)`, `var(--border)`, `var(--muted)`, `var(--radius)`. Les couleurs de statut (orange, vert clair) peuvent être en dur.
+2. **Uniquement les jetons**, jamais de valeur en dur : couleurs (`var(--brand)`, `var(--accent)`, `var(--success-soft)`…), arrondis (`var(--radius)`, `var(--radius-sm)`), espacements intérieurs (`var(--pad)`). C'est ce qui permet à chaque client d'avoir son style sans toucher au bloc. **Un test refuse toute couleur en dur** dans un `style.css`.
 3. **Classes préfixées** `c-<bloc>__…` pour que deux blocs ne se marchent jamais dessus.
 4. **Racine du template** : `data-component="<nom>"` et `data-block-id="{{ block.id }}"`.
 5. **Valeurs à choix bornées** dans le template : si `tone` ou `status` n'est pas dans la liste, on retombe sur une valeur par défaut.
@@ -231,6 +285,7 @@ Types disponibles : texte (par défaut), `number`, `page`, `list`. Toute prop no
 | `block.id` | L'id du bloc |
 | `site.name` | Le nom du client (`tenant.yaml`) |
 | `site.tenant` | Le dossier du client, pour construire les liens |
+| `site.logo` | L'URL du logo du client, ou rien |
 
 ## Catalogue actuel
 

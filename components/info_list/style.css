@@ -1,5 +1,5 @@
 .c-info {
-  padding: 16px;
+  padding: var(--pad);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
