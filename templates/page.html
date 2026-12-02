@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · {{ name }}</title>
+  <link rel="stylesheet" href="/static/base.css">
+  {% for c in used %}<link rel="stylesheet" href="/components/{{ c }}/style.css">{% endfor %}
+  <style>:root { --brand: {{ theme.brand or '#0f5c45' }}; --on-brand: {{ theme.on_brand or '#ffffff' }}; }</style>
+</head>
+<body>
+  <header class="topbar">
+    <span class="topbar__logo">{{ name[:2] | upper }}</span>
+    <strong>{{ name }}</strong>
+  </header>
+
+  <main class="page" data-tenant="{{ tenant }}" data-page="{{ page }}">
+    <h1>{{ title }}</h1>
+    <div class="blocks">{% for html in blocks_html %}{{ html }}{% endfor %}</div>
+  </main>
+
+  <script src="/static/runtime.js"></script>
+  {% for c in used %}<script src="/components/{{ c }}/script.js"></script>{% endfor %}
+</body>
+</html>

@@ -1,16 +1,14 @@
-// Comportement du composant. Le runtime appelle cette fonction pour
-// chaque bloc "action_card" présent dans la page.
-Loom.register("action_card", (el, ctx) => {
-  const button = el.querySelector("[data-action]");
-  const result = el.querySelector(".c-action-card__result");
+// Branche le bouton de chaque bloc action_card de la page.
+document.querySelectorAll('[data-component="action_card"]').forEach((block) => {
+  const button = block.querySelector("button");
+  const result = block.querySelector(".c-action-card__result");
 
   button.addEventListener("click", async () => {
     button.disabled = true;
     result.classList.remove("is-error");
     result.textContent = "…";
     try {
-      // Le serveur sait quelle action lancer (elle est dans le YAML du bloc).
-      const data = await ctx.runAction();
+      const data = await runAction(block); // défini dans runtime.js
       result.textContent = data.message;
     } catch (err) {
       result.classList.add("is-error");

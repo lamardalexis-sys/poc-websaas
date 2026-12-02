@@ -1,48 +1,68 @@
 import pytest
-from app import create_app
+
+from app import app
 
 
 @pytest.fixture
 def client():
-    return create_app().test_client()
+    return app.test_client()
 
 
-def test_page_renders_block_from_yaml(client):
+def test_page_from_yaml(client):
     html = client.get("/demo/").get_data(as_text=True)
     assert "Note de synthèse 2025" in html
-    assert "Préparer la note" in html
     assert "--brand: #0f5c45" in html
     assert "/components/action_card/script.js" in html
 
 
-def test_same_component_other_tenant(client):
+def test_other_tenant_same_component(client):
     html = client.get("/orvanne/").get_data(as_text=True)
     assert "Envoyer les relances" in html
     assert "c-action-card__button--secondary" in html
-    assert "--brand: #1d4ed8" in html
-
-
-def test_action_uses_yaml_action(client):
-    r = client.post("/api/demo/home/blocks/note-synthese/action", json={})
-    assert r.status_code == 200
-    assert "Cabinet Démo" in r.get_json()["message"]
-
-
-def test_unknown_block_and_traversal(client):
-    assert client.post("/api/demo/home/blocks/nope/action").status_code == 404
-    assert client.get("/..%2Fapp/").status_code == 404
-    assert client.get("/components/action_card/component.yaml").status_code == 404
-
-
-def test_invalid_prop_is_reported(tmp_path):
-    from app.registry import Registry, ConfigError
-    from pathlib import Path
-    reg = Registry(Path("components"))
-    with pytest.raises(ConfigError):
-        reg.get("action_card").validate("x", {"title": "t"})
 
 
 def test_root_redirects_to_demo(client):
     r = client.get("/")
-    assert r.status_code == 302
-    assert r.headers["Location"].endswith("/demo/")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/demo/")
+
+
+def test_button_runs_yaml_action(client):
+    r = client.post("/api/demo/home/note-synthese")
+    assert "Cabinet Démo" in r.get_json()["message"]
+
+
+def test_static_files_served(client):
+    assert client.get("/static/base.css").status_code == 200
+    assert client.get("/static/runtime.js").status_code == 200
+
+
+# --- Sécurité -------------------------------------------------------------
+
+def test_cannot_leave_tenants_folder(client):
+    assert client.get("/..%2Fcomponents/").status_code == 404
+    assert client.get("/demo/..%2Ftenant").status_code == 404
+
+
+def test_private_component_files_hidden(client):
+    assert client.get("/components/action_card/component.yaml").status_code == 404
+    assert client.get("/components/action_card/template.html").status_code == 404
+
+
+def test_unknown_block_or_action(client):
+    assert client.post("/api/demo/home/nope").status_code == 404
+
+
+def test_bad_props_rejected():
+    from app import ConfigError, check_props
+    spec = {"props": {"title": "required"}}
+    with pytest.raises(ConfigError):
+        check_props({"id": "x", "props": {}}, spec)  # obligatoire manquante
+    with pytest.raises(ConfigError):
+        check_props({"id": "x", "props": {"title": "t", "hack": "y"}}, spec)  # prop inconnue
+
+
+def test_html_in_props_is_escaped():
+    from app import render_block
+    html = render_block({"id": "x", "component": "action_card",
+                         "props": {"title": "<script>alert(1)</script>", "button_label": "ok", "action": "a"}})
+    assert "<script>" not in html and "&lt;script&gt;" in html

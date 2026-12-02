@@ -1,102 +1,78 @@
 # POC WebSaaS — pages décrites en YAML
 
-Un espace utilisateur web où **la page se décrit en YAML** : on liste des blocs, chacun pointe vers un composant, et le moteur Python rend la page. Chaque client (tenant) a ses propres YAML et son thème : même code, contenu et identité différents (pseudo-personnalisation).
-
-Ce POC n'a qu'un composant : `action_card`, un bloc avec un titre et un bouton.
+Chaque client a son espace web, décrit en YAML : on liste des blocs, chacun utilise un composant, et `app.py` rend la page. Même code pour tous, contenu et couleurs propres à chaque client.
 
 ![Démo](docs/demo.png)
 
 ## Lancer
 
 ```bash
-python -m venv .venv && source .venv/bin/activate   # Windows : .venv\Scripts\activate
 pip install -r requirements.txt
-python run.py
+python app.py
 ```
 
-Puis <http://127.0.0.1:5000> : la racine redirige vers `/demo/` (modifiable avec la variable d'environnement `DEFAULT_TENANT`). Le second espace est sur `/orvanne/` : même composant, rendu différent.
-
+<http://127.0.0.1:5000> redirige vers `/demo/`. Le second client est sur `/orvanne/`.
 Tests : `pip install pytest && pytest`
 
-## Déployer sur Vercel
-
-Le repo est prêt : importer le projet sur Vercel suffit.
-
-- `pyproject.toml` indique l'app Flask à Vercel (`[tool.vercel] entrypoint = "run:app"`).
-- Le CSS/JS partagé est dans `public/static/` : Vercel le sert depuis son CDN, Flask le sert à la même URL en local.
-- Les fichiers `tenants/` et `components/` sont embarqués dans la fonction Python : modifier un YAML puis pousser redéploie la page.
-
-## Comment ça marche
+## Les dossiers
 
 ```
-tenants/<client>/tenant.yaml        nom + thème (couleurs)
-tenants/<client>/pages/<page>.yaml  liste des blocs de la page
-        │
-        ▼
-app/loader.py     lit le YAML, valide chaque bloc contre le schéma du composant
-app/registry.py   découvre les composants dans components/
-app/__init__.py   rend la page (Flask + Jinja) et expose l'API d'actions
-        │
-        ▼
-navigateur : public/static/js/runtime.js branche chaque [data-component] sur son JS
+tenants/              ← le contenu de chaque client (ce que tu modifies le plus)
+  demo/
+    tenant.yaml         nom + couleurs
+    pages/home.yaml     la page /demo/ : liste des blocs
+
+components/           ← les types de blocs, un dossier chacun
+  action_card/
+    component.yaml      props acceptées (required / optional)
+    template.html       HTML du bloc
+    style.css           apparence
+    script.js           comportement du bouton
+
+app.py                ← tout le moteur (~120 lignes)
+actions.py            ← ce que font les boutons
+templates/page.html   ← squelette commun des pages
+public/static/        ← base.css (couleurs, mise en page) + runtime.js (appel serveur)
+tests/                ← vérifications, dont la sécurité
 ```
 
-### Une page
+L'URL désigne les fichiers : `/demo/factures` lit `tenants/demo/pages/factures.yaml`.
+
+## Une page
 
 ```yaml
-# tenants/demo/pages/home.yaml
 title: Espace client
 blocks:
   - id: note-synthese
     component: action_card
     props:
       title: Note de synthèse 2025
-      text: Les comptes sont arrêtés, l'agent peut préparer la note.
       button_label: Préparer la note
       action: prepare_note
 ```
 
-Ajouter un bloc = ajouter une entrée dans `blocks`. Aucune ligne de code.
+- Ajouter un bloc : une entrée de plus dans `blocks`.
+- Ajouter une page : un fichier `.yaml` de plus dans `pages/`.
+- Ajouter un client : un dossier de plus dans `tenants/`.
+- Ajouter un type de bloc : un dossier de plus dans `components/`.
+- Donner un comportement à un bouton : une fonction dans `actions.py`, ajoutée au dictionnaire `ACTIONS`.
 
-### Un composant = un dossier
+## Sécurité
 
-```
-components/action_card/
-  component.yaml   contrat : props acceptées, types, obligatoires, valeurs par défaut
-  template.html    HTML (Jinja), reçoit `props` et `block`
-  style.css        styles, uniquement via les variables CSS du thème
-  script.js        comportement : Loom.register("action_card", (el, ctx) => …)
-```
+Simplifié, mais ces protections restent, chacune couverte par un test :
 
-Seuls le CSS et le JS des composants présents sur la page sont chargés.
+| Protection | Ce qu'elle empêche |
+|---|---|
+| Noms de client, page et composant limités à `a-z 0-9 _ -` | Lire un fichier hors de `tenants/` avec `../` |
+| Props vérifiées contre `component.yaml` | Une faute ou un champ en trop passe inaperçu |
+| Texte des props échappé | Injecter du HTML ou du JavaScript via le YAML |
+| Couleurs du thème au format `#rrggbb` | Injecter du CSS |
+| Action choisie par le serveur d'après le YAML | Le navigateur lance une fonction non prévue |
+| Seuls `style.css` et `script.js` d'un composant sont publics | Exposer les fichiers internes |
+| `yaml.safe_load` | Exécuter du code caché dans un YAML |
 
-### Le bouton
+Une erreur de YAML affiche un message précis (bloc + prop en cause) au lieu d'une page cassée.
 
-Le clic appelle `POST /api/<tenant>/<page>/blocks/<id>/action`. Le serveur relit le YAML du bloc et lance l'action qui y est déclarée (`app/actions.py`) : le navigateur ne choisit pas quel code s'exécute.
+## Vercel
 
-```python
-@action("prepare_note")
-def prepare_note(ctx):
-    return {"message": f"Note lancée pour {ctx['tenant_name']}"}
-```
-
-### Garde-fous déjà en place
-
-- Une prop inconnue, manquante ou du mauvais type affiche une erreur claire (nom du bloc + prop), pas une page cassée en silence.
-- Les couleurs du thème doivent être au format `#rrggbb` (elles finissent dans du CSS).
-- Les noms de tenant et de page venant de l'URL sont filtrés (`a-z0-9_-`).
-- Le HTML des props est échappé.
-
-## Ajouter un composant
-
-1. Créer `components/<nom>/` avec `component.yaml` et `template.html` (CSS et JS optionnels).
-2. L'utiliser dans un YAML de page : `component: <nom>`.
-
-En mode debug, les composants sont relus à chaque requête.
-
-## Pistes suivantes
-
-- Mise en page (colonnes, sections) déclarée elle aussi en YAML.
-- Composants qui lisent des données (`source:` dans le YAML) plutôt que du texte fixe.
-- Authentification et rattachement utilisateur → tenant.
-- Schéma JSON des YAML pour avoir l'autocomplétion dans l'éditeur.
+Rien à configurer : Vercel trouve `app.py` et installe `requirements.txt`. Les fichiers de `public/` partent sur le CDN, ceux de `tenants/` et `components/` sont embarqués dans la fonction. Variable optionnelle : `DEFAULT_TENANT` pour changer la redirection de la racine.

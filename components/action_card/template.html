@@ -2,9 +2,7 @@
   <h2 class="c-action-card__title">{{ props.title }}</h2>
   {% if props.text %}<p class="c-action-card__text">{{ props.text }}</p>{% endif %}
   <div class="c-action-card__footer">
-    <button type="button"
-            class="c-action-card__button c-action-card__button--{{ props.variant }}"
-            data-action="{{ props.action }}">
+    <button type="button" class="c-action-card__button c-action-card__button--{{ props.variant or 'primary' }}">
       {{ props.button_label }}
     </button>
     <p class="c-action-card__result" aria-live="polite"></p>
