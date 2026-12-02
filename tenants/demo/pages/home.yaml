@@ -7,7 +7,9 @@
 #    SECTION   une rangée, 1 à 4 colonnes    comment c'est disposé
 #    BLOC      un composant + ses props      ce qui est affiché
 #
-#  Ici pas de sidebar : le contenu prend toute la largeur.
+#  Les données ne sont pas ici : elles viennent de la source « dossiers »
+#  (tenant.yaml → data/dossiers.csv). Un bloc les lit avec `data:`.
+#  Modifier le CSV met à jour les tuiles, l'encart et le tableau.
 #
 #   ┌──────────────────────── header ────────────────────────┐
 #   ├──────────────────────── main ──────────────────────────┤
@@ -45,127 +47,54 @@ main:
         component: page_title
         props:
           title: Portefeuille clients
-          subtitle: Exercice 2025 · 12 dossiers · clôtures au 31 décembre 2025
+          subtitle: Exercice 2025 · clôtures au 31 décembre 2025
 
-  # ── Section 2 · Compteurs (4 colonnes) ────────────────────────
+  # ── Section 2 · Compteurs (4 colonnes), calculés depuis la source ──
   - section: compteurs
     columns: 4
     blocks:
       - id: a-preparer
         component: stat_tile
-        props: { value: "2", label: Notes de synthèse à préparer, tone: ready }
+        props: { label: Notes de synthèse à préparer, tone: ready }
+        data:
+          value: { from: dossiers, count: { status: ready } }
+
       - id: a-relire
         component: stat_tile
-        props: { value: "0", label: Notes prêtes à relire, tone: review }
+        props: { label: Notes prêtes à relire, tone: review }
+        data:
+          value: { from: dossiers, count: { status: review } }
+
       - id: validees
         component: stat_tile
-        props: { value: "0", label: Notes validées, tone: validated }
+        props: { label: Notes validées, tone: validated }
+        data:
+          value: { from: dossiers, count: { status: validated } }
+
       - id: en-production
         component: stat_tile
-        props: { value: "10", label: Dossiers encore en production }
+        props: { label: Dossiers encore en production }
+        data:
+          value: { from: dossiers, count: { status: waiting } }
 
-  # ── Section 3 · Dossiers prêts ────────────────────────────────
+  # ── Section 3 · Dossiers prêts : un bouton par dossier « ready » ──
   - section: prets
     blocks:
       - id: dossiers-prets
         component: callout
         props:
-          title: 2 dossiers ont leurs comptes arrêtés
+          title: Dossiers aux comptes arrêtés
           text: L'agent peut préparer leur note de synthèse. Ouvrez le dossier pour la lancer.
+        data:
           buttons:
-            - { label: Menuiserie Arvel SAS, page: dossier-arvel }
+            from: dossiers
+            where: { status: ready }
+            pick: { label: name, page: page }   # champ du bouton : colonne du CSV
 
-  # ── Section 4 · Tableau ───────────────────────────────────────
+  # ── Section 4 · Tableau : toutes les lignes de la source ─────────
   - section: dossiers
     blocks:
       - id: portefeuille
         component: client_table
-        props:
-          # status : waiting (après l'arrêté) · ready (à préparer) · review (à relire) · validated
-          rows:
-            - name: Menuiserie Arvel SAS
-              activity: Menuiserie, fabrication et pose
-              manager: Julie Perrot
-              stage: Comptes arrêtés, liasse télétransmise
-              progress: 100
-              pieces: 4
-              status: ready
-              page: dossier-arvel
-
-            - name: Atelier Morel
-              activity: Ébénisterie, agencement sur mesure
-              manager: Hélène Marchetti
-              stage: Comptes arrêtés, liasse télétransmise
-              progress: 100
-              pieces: 4
-              status: ready
-
-            - name: Boulangerie Duval
-              activity: Boulangerie-pâtisserie
-              manager: Karim Benali
-              stage: Révision en cours
-              progress: 25
-              pieces: 1
-
-            - name: Deschamps Paysages
-              activity: Paysagiste, entretien d'espaces verts
-              manager: Julie Perrot
-              stage: Comptes annuels en cours
-              progress: 50
-              pieces: 3
-
-            - name: Fromagerie Roy
-              activity: Fromagerie, commerce de détail
-              manager: Sophie Garnier
-              stage: Révision en cours
-              progress: 25
-              pieces: 1
-
-            - name: Garage François
-              activity: Réparation automobile
-              manager: Karim Benali
-              stage: Saisie en cours
-              progress: 5
-              pieces: 1
-
-            - name: Guichard Informatique SAS
-              activity: Services informatiques aux entreprises
-              manager: Sophie Garnier
-              stage: Comptes annuels en cours
-              progress: 50
-              pieces: 3
-
-            - name: Hôtel Schneider
-              activity: Hôtellerie, 24 chambres
-              manager: Julie Perrot
-              stage: Révision en cours
-              progress: 25
-              pieces: 1
-
-            - name: Lucas Ski Location
-              activity: Location de matériel de ski
-              manager: Sophie Garnier
-              stage: Saisie en cours
-              progress: 5
-              pieces: 1
-
-            - name: Pharmacie Leblanc
-              activity: Pharmacie d'officine
-              manager: Karim Benali
-              stage: Révision en cours
-              progress: 25
-              pieces: 1
-
-            - name: Restaurant Chez Breton
-              activity: Restauration traditionnelle
-              manager: Julie Perrot
-              stage: Saisie en cours
-              progress: 5
-              pieces: 1
-
-            - name: SCI Olivier Patrimoine
-              activity: Location de biens immobiliers
-              manager: Hélène Marchetti
-              stage: Comptes annuels en cours
-              progress: 50
-              pieces: 3
+        data:
+          rows: { from: dossiers }

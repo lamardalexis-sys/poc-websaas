@@ -25,14 +25,76 @@ Tout ce qu'on dessine dans une appli métier se ramène à « une rangée de N c
 
 Le responsive est automatique : 4 et 3 colonnes passent à 2 sur tablette, tout passe à 1 sur mobile, et la sidebar passe au-dessus du contenu.
 
+## Les données : séparées des pages
+
+Une page dit **quoi afficher et où**. Les données viennent d'une **source**, déclarée une fois par client.
+
+```
+tenants/<client>/
+  tenant.yaml        sources:  dossiers → provider file, dossiers.csv
+  data/
+    dossiers.csv     les lignes (modifiables dans Excel, séparateur ;)
+  pages/
+    home.yaml        data: { rows: { from: dossiers } }
+```
+
+### 1. Déclarer la source (`tenant.yaml`)
+
+```yaml
+sources:
+  dossiers:
+    provider: file          # lit tenants/<client>/data/<file>
+    file: dossiers.csv      # .csv (séparateur ;), .json ou .yaml
+```
+
+### 2. La lire depuis un bloc (`data:`)
+
+`data:` remplit une ou plusieurs props du bloc. Quatre mots-clés :
+
+| Mot-clé | Rôle | Exemple |
+|---|---|---|
+| `from` | La source (obligatoire) | `{ from: dossiers }` → toutes les lignes |
+| `where` | Garder les lignes qui ont ces valeurs | `where: { status: ready }` |
+| `count` | Compter les lignes qui ont ces valeurs | `count: { status: ready }` → `"2"` |
+| `pick` | Renommer les colonnes pour le bloc | `pick: { label: name, page: page }` |
+
+```yaml
+- id: a-preparer
+  component: stat_tile
+  props: { label: Notes de synthèse à préparer, tone: ready }   # fixe
+  data:
+    value: { from: dossiers, count: { status: ready } }         # calculé
+
+- id: dossiers-prets
+  component: callout
+  props: { title: Dossiers aux comptes arrêtés }
+  data:
+    buttons: { from: dossiers, where: { status: ready }, pick: { label: name, page: page } }
+```
+
+Une même prop ne peut pas être à la fois dans `props` et dans `data`.
+
+### 3. La sécurité ne change pas
+
+Ce qui sort d'une source est validé exactement comme une prop écrite à la main, contre le `component.yaml` du bloc : une colonne non prévue, un texte à la place d'un nombre ou une URL à la place d'un nom de page sont refusés, avec le bloc et la prop en cause.
+
+Le nom de fichier d'une source est limité à `a-z 0-9 _ -` : impossible de lire hors de `data/`.
+
+### Ajouter un provider
+
+Un provider est une fonction `(dossier_du_client, config) -> liste de lignes`, à ajouter à `PROVIDERS` dans `providers.py`. Les pages n'ont rien à changer : seule la déclaration dans `tenant.yaml` passe de `provider: file` à, par exemple, `provider: sheets`.
+
+Disponible : `file`. Pistes : Google Sheets, API REST du client, base SQL. Un provider qui appelle le réseau devra n'appeler que des adresses déclarées dans `tenant.yaml`, jamais une adresse construite depuis une donnée.
+
 ## Assembler une appli client (objectif : 1 h)
 
 1. Copier `tenants/demo/` vers `tenants/<client>/`.
-2. Dans `tenant.yaml` : nom et couleurs (`#rrggbb`).
-3. Pour chaque écran : un fichier `pages/<nom>.yaml`. L'URL est `/<client>/<nom>`, et `home.yaml` est l'accueil.
-4. Dans chaque page : choisir les zones, découper en sections, poser les blocs du catalogue.
-5. Relier les pages entre elles avec les champs de type `page` (`back_page`, `buttons[].page`, `rows[].page`).
-6. `pytest`, puis vérifier dans le navigateur.
+2. Dans `tenant.yaml` : nom, couleurs (`#rrggbb`) et sources de données.
+3. Déposer les données du client dans `data/` (ou brancher un autre provider).
+4. Pour chaque écran : un fichier `pages/<nom>.yaml`. L'URL est `/<client>/<nom>`, et `home.yaml` est l'accueil.
+5. Dans chaque page : choisir les zones, découper en sections, poser les blocs du catalogue.
+6. Relier les pages entre elles avec les champs de type `page` (`back_page`, `buttons[].page`, `rows[].page`).
+7. `pytest`, puis vérifier dans le navigateur.
 
 Si un YAML est faux, la page affiche quelle zone, section, bloc ou prop pose problème.
 
@@ -109,7 +171,7 @@ Types disponibles : texte (par défaut), `number`, `page`, `list`. Toute prop no
 
 | Variable | Contenu |
 |---|---|
-| `props` | Les props du YAML, déjà validées |
+| `props` | Les props du YAML et de `data:`, déjà validées |
 | `block.id` | L'id du bloc |
 | `site.name` | Le nom du client (`tenant.yaml`) |
 | `site.tenant` | Le dossier du client, pour construire les liens |
@@ -123,6 +185,6 @@ Types disponibles : texte (par défaut), `number`, `page`, `list`. Toute prop no
 | `info_list` | sidebar, main | Liste libellé / valeur |
 | `page_title` | main | Titre, sous-titre, fil d'Ariane |
 | `stat_tile` | main, 3-4 colonnes | Un chiffre et son libellé |
-| `callout` | main | Encart mis en avant avec boutons vers d'autres pages |
+| `callout` | main | Encart mis en avant avec boutons vers d'autres pages (grisés sans page) |
 | `action_card` | main | Titre, texte, bouton qui lance une action serveur |
 | `client_table` | main | Tableau des dossiers avec recherche |

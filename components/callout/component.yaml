@@ -6,4 +6,4 @@ props:
 
 fields:
   label: required       # texte du bouton
-  page: required page   # page du même client, ex. dossier-arvel
+  page: optional page   # page du même client ; sans page, bouton grisé

@@ -23,3 +23,4 @@
   text-decoration: none;
 }
 .c-callout__button:hover { opacity: .9; }
+.c-callout__button.is-disabled { background: #c9d3cf; color: #fff; cursor: not-allowed; }

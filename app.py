@@ -12,6 +12,7 @@ from flask import Flask, abort, jsonify, redirect, render_template, send_from_di
 from markupsafe import Markup
 
 from actions import ACTIONS
+from providers import DataContext, DataError
 
 ROOT = Path(__file__).parent
 TENANTS = ROOT / "tenants"
@@ -56,20 +57,21 @@ def load_page(tenant: str, page: str) -> dict:
         raise ConfigError(f"{page}.yaml : zone inconnue {sorted(unknown)}, zones possibles : {ZONES}")
 
     # Toujours 3 niveaux : zone → sections (rangées) → blocs.
+    data = DataContext(TENANTS / tenant, client.get("sources"))
     zones, seen = {}, set()
     for zone in ZONES:
         zones[zone] = content.get(zone) or []
         if not isinstance(zones[zone], list):
             raise ConfigError(f"Zone '{zone}' : doit être une liste de sections")
         for section in zones[zone]:
-            check_section(section, zone, seen)
+            check_section(section, zone, seen, data)
 
     blocks = [b for z in ZONES for s in zones[z] for b in s["blocks"]]
     return {"tenant": tenant, "page": page, "name": client.get("name", tenant),
             "theme": theme, "title": content.get("title", ""), "zones": zones, "blocks": blocks}
 
 
-def check_section(section: dict, zone: str, seen: set) -> None:
+def check_section(section: dict, zone: str, seen: set, data: DataContext) -> None:
     """Une section = une rangée de blocs sur N colonnes (1 par défaut)."""
     if not isinstance(section, dict) or not section.get("section"):
         raise ConfigError(f"Zone '{zone}' : chaque élément doit commencer par 'section: <nom>'")
@@ -89,9 +91,10 @@ def check_section(section: dict, zone: str, seen: set) -> None:
         if not block_id or block_id in seen:
             raise ConfigError(f"{where} : chaque bloc doit avoir un id unique ('{block_id}')")
         seen.add(block_id)
-        unknown = set(block) - {"id", "component", "props", "span"}
+        unknown = set(block) - {"id", "component", "props", "span", "data"}
         if unknown:
             raise ConfigError(f"Bloc '{block_id}' : clé inconnue {sorted(unknown)}")
+        fill_from_data(block, data)
         span = block.setdefault("span", 1)  # nombre de colonnes occupées
         if not isinstance(span, int) or not 1 <= span <= columns:
             raise ConfigError(f"Bloc '{block_id}' : 'span' doit être un nombre de 1 à {columns}")
@@ -99,6 +102,24 @@ def check_section(section: dict, zone: str, seen: set) -> None:
         if not SAFE_NAME.match(name) or not (COMPONENTS / name).is_dir():
             raise ConfigError(f"Bloc '{block_id}' : composant inconnu '{name}'")
         check_props(block, read_yaml(COMPONENTS / name / "component.yaml"))
+
+
+def fill_from_data(block: dict, data: DataContext) -> None:
+    """`data:` remplit des props depuis une source (voir providers.py).
+    Le résultat est ensuite validé comme une prop écrite à la main."""
+    queries = block.get("data")
+    if not queries:
+        return
+    if not isinstance(queries, dict):
+        raise ConfigError(f"Bloc '{block['id']}' : 'data' doit être de la forme {{ prop: {{ from: … }} }}")
+    props = block.setdefault("props", {})
+    for prop, query in queries.items():
+        if prop in props:
+            raise ConfigError(f"Bloc '{block['id']}' : '{prop}' est à la fois dans props et dans data")
+        try:
+            props[prop] = data.resolve(query)
+        except DataError as err:
+            raise ConfigError(f"Bloc '{block['id']}', data '{prop}' : {err}") from None
 
 
 def check_values(values: dict, rules: dict, where: str, rows_rules: dict) -> None:

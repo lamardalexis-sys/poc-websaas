@@ -1,0 +1,13 @@
+name;activity;manager;stage;progress;pieces;status;page
+Menuiserie Arvel SAS;Menuiserie, fabrication et pose;Julie Perrot;Comptes arrêtés, liasse télétransmise;100;4;ready;dossier-arvel
+Atelier Morel;Ébénisterie, agencement sur mesure;Hélène Marchetti;Comptes arrêtés, liasse télétransmise;100;4;ready;
+Boulangerie Duval;Boulangerie-pâtisserie;Karim Benali;Révision en cours;25;1;waiting;
+Deschamps Paysages;Paysagiste, entretien d'espaces verts;Julie Perrot;Comptes annuels en cours;50;3;waiting;
+Fromagerie Roy;Fromagerie, commerce de détail;Sophie Garnier;Révision en cours;25;1;waiting;
+Garage François;Réparation automobile;Karim Benali;Saisie en cours;5;1;waiting;
+Guichard Informatique SAS;Services informatiques aux entreprises;Sophie Garnier;Comptes annuels en cours;50;3;waiting;
+Hôtel Schneider;Hôtellerie, 24 chambres;Julie Perrot;Révision en cours;25;1;waiting;
+Lucas Ski Location;Location de matériel de ski;Sophie Garnier;Saisie en cours;5;1;waiting;
+Pharmacie Leblanc;Pharmacie d'officine;Karim Benali;Révision en cours;25;1;waiting;
+Restaurant Chez Breton;Restauration traditionnelle;Julie Perrot;Saisie en cours;5;1;waiting;
+SCI Olivier Patrimoine;Location de biens immobiliers;Hélène Marchetti;Comptes annuels en cours;50;3;waiting;

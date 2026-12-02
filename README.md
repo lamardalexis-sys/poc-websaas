@@ -19,7 +19,8 @@ Tests : `pip install pytest && pytest`
 ```
 tenants/              ← le contenu de chaque client (ce que tu modifies le plus)
   demo/
-    tenant.yaml         nom + couleurs
+    tenant.yaml         nom, couleurs, sources de données
+    data/dossiers.csv   les données (modifiables dans Excel)
     pages/home.yaml     la page /demo/ : zones → sections → blocs
     pages/dossier-arvel.yaml
 
@@ -32,6 +33,7 @@ components/           ← les types de blocs, un dossier chacun
 
 app.py                ← tout le moteur (~200 lignes)
 actions.py            ← ce que font les boutons
+providers.py          ← d'où viennent les données (fichier, plus tard Sheets, API…)
 templates/page.html   ← squelette commun : zones et sections
 public/static/        ← base.css (couleurs, mise en page) + runtime.js (appel serveur)
 tests/                ← vérifications, dont la sécurité
@@ -60,6 +62,13 @@ main:
       - …
 ```
 
+Les données sont séparées des pages : une **source** est déclarée dans `tenant.yaml` (ici le fichier `data/dossiers.csv`), et un bloc la lit avec `data:`. Modifier le CSV met à jour les tuiles, l'encart et le tableau, sans toucher au YAML de la page.
+
+```yaml
+  data:
+    value: { from: dossiers, count: { status: ready } }
+```
+
 Deux pages de démo, faites avec les mêmes blocs mais disposées autrement :
 
 - `/demo/` (`pages/home.yaml`) : sans sidebar, titre, 4 tuiles, encart, tableau.
@@ -67,7 +76,7 @@ Deux pages de démo, faites avec les mêmes blocs mais disposées autrement :
 
 ![Dossier](docs/dossier.png)
 
-**[docs/GUIDE.md](docs/GUIDE.md)** explique comment assembler une appli client et donne les règles à suivre pour fabriquer un nouveau bloc. Il contient aussi le catalogue des blocs existants.
+**[docs/GUIDE.md](docs/GUIDE.md)** explique comment assembler une appli client, brancher ses données et fabriquer un nouveau bloc. Il contient aussi le catalogue des blocs existants.
 
 ## Sécurité
 
@@ -83,6 +92,8 @@ Simplifié, mais ces protections restent, chacune couverte par un test :
 | Couleurs du thème au format `#rrggbb` | Injecter du CSS |
 | Action choisie par le serveur d'après le YAML | Le navigateur lance une fonction non prévue |
 | Seuls `style.css` et `script.js` d'un composant sont publics | Exposer les fichiers internes |
+| Données des sources validées comme les props du YAML | Une donnée mal formée casse la page ou injecte un lien |
+| Fichiers de données limités à `data/` | Lire un autre fichier du serveur |
 | `yaml.safe_load` | Exécuter du code caché dans un YAML |
 
 Une erreur de YAML affiche un message précis (zone, section, bloc ou prop en cause) au lieu d'une page cassée.

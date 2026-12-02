@@ -1,5 +1,15 @@
-# Un tenant = un client du SaaS. Son identité visuelle vient d'ici.
+# Un tenant = un client du SaaS.
+
 name: Cabinet Démo
+
+# Identité visuelle (format #rrggbb)
 theme:
   brand: "#0f5c45"
   on_brand: "#ffffff"
+
+# Sources de données : déclarées une fois ici, lues par les blocs avec `data:`.
+# Les fichiers sont dans tenants/demo/data/.
+sources:
+  dossiers:
+    provider: file
+    file: dossiers.csv     # séparateur ; (export Excel français)
